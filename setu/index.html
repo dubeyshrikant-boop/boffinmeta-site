@@ -13,7 +13,7 @@
 .w{max-width:520px;margin:0 auto;background:#FFF9EC;min-height:100vh}
 header{position:relative;background:#D9420F;color:#fff;text-align:center;overflow:hidden}
 header img.h{display:block;width:100%}header .t{position:absolute;inset:3% 0 auto}
-header img.b{width:13%;background:#fff;border-radius:50%;padding:1.2%;position:absolute;left:3.5%;top:4%}
+header .b{position:absolute;left:3%;top:3.5%;width:14%;aspect-ratio:1;background:#fff;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 2px #FFE3AE}header .b img{width:62%;display:block}
 h1{font-size:clamp(29px,9.6vw,50px);line-height:1.2;text-shadow:0 2px 0 #8A2606}header p{font-size:clamp(12px,3.4vw,17px)}
 form,.done{padding:16px 18px 22px}.lead{font-weight:700;font-size:19px;line-height:1.35;color:#8C2A10;text-align:center;margin-bottom:12px}
 label.f{display:block;margin-top:13px;font-weight:700;color:#0B4A38}label.f small{font-weight:500;color:#7A6248;font-size:14px}
@@ -28,7 +28,7 @@ button:disabled{opacity:.65}.wa{background:#0B4A38}.e{color:#B3180A;font-weight:
 footer{background:#0B4A38;color:#fff;text-align:center;font-size:13.5px;padding:13px 10px;border-top:4px solid #F26A1B}footer b{display:block;font-size:17px;color:#FFE3AE}
 footer .r{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}footer i{display:block;font-style:normal;opacity:.75;font-size:9.5px;margin-top:12px;line-height:1.4}
 </style></head><body><div class=w>
-<header><img class=h src="hero.jpg" alt="काशी, अयोध्या का राम मंदिर, दीक्षाभूमि और ज़ीरो माइल"><img class=b src="logo.png" alt="भाजपा"><div class=t><p>भारतीय जनता पार्टी, नागपुर महानगर</p><h1>यूपी–नागपुर सेतु</h1></div></header>
+<header><img class=h src="hero.jpg" alt="काशी, अयोध्या का राम मंदिर, दीक्षाभूमि और ज़ीरो माइल"><span class=b><img src="logo.png" alt="भाजपा"></span><div class=t><p>भारतीय जनता पार्टी, नागपुर महानगर</p><h1>यूपी–नागपुर सेतु</h1></div></header>
 <form id=f novalidate><p class=lead>यूपी के हैं और नागपुर में रहते हैं?<br>एक मिनट में अपना नाम जोड़ें।</p>
 <label class=f>Full name / पूरा नाम<input name=name maxlength=80 autocomplete=name autocapitalize=words></label>
 <label class=f>Mobile (WhatsApp) / मोबाइल<input name=mobile type=tel inputmode=numeric maxlength=22 autocomplete=tel-national></label>
@@ -53,6 +53,7 @@ const chips=(i,n,t,o)=>$(i).innerHTML=o.map(([v,l])=>`<label><input type=${t} na
 chips('v','vote','radio',[["UP","यूपी"],["Nagpur","नागपुर"],["Not sure","पता नहीं"]]);
 chips('n','family','radio',[["1-2","1–2"],["3-5","3–5"],["6-10","6–10"],["10+","10 से ज़्यादा"]]);
 chips('h','help','checkbox',[["Phone calls","फ़ोन करना"],["Go to UP","यूपी जाना"],["Work in Nagpur","नागपुर में मदद"]]);
+if(!URL_.startsWith('http')){$('b').disabled=true;$('b').textContent='फ़ॉर्म थोड़ी देर में शुरू होगा'}
 const link=location.origin+location.pathname;
 $('wa').href="https://wa.me/?text="+encodeURIComponent("यूपी के हैं और नागपुर में रहते हैं? एक मिनट में अपना नाम जोड़ें: "+link);
 const say=(m,el)=>{$('e').textContent=m;if(el){el.focus();el.scrollIntoView({block:'center'})}};
@@ -63,8 +64,7 @@ f.onsubmit=async ev=>{ev.preventDefault();
  if(!f.district.value)return say("यूपी का ज़िला चुनें।",f.district);
  if(!f.consent.checked)return say("सहमति वाले खाने पर टिक करें।",f.consent);
  const D=new FormData(f),o={name:D.get('name').trim(),mobile:mob,district:D.get('district'),assembly:D.get('assembly')||'',village:D.get('village'),area:D.get('area'),email:D.get('email'),vote:D.get('vote')||'',family:D.get('family')||'',help:D.getAll('help').join(', '),website:D.get('website'),consent:true};
- if(!URL_.startsWith('http')){if(D.get('website'))return;
-  location.href="https://wa.me/919403586900?text="+encodeURIComponent(["यूपी–नागपुर सेतु",["Name",o.name],["Mobile",o.mobile],["District",o.district],["Assembly",o.assembly],["Village",o.village],["Nagpur area",o.area],["Email",o.email],["Vote in",o.vote],["Family voters",o.family],["Can help",o.help],["Consent","Yes"]].filter(x=>!Array.isArray(x)||x[1]).map(x=>Array.isArray(x)?x.join(": "):x).join("\n"));return}
+ if(!URL_.startsWith('http'))return say("फ़ॉर्म थोड़ी देर में शुरू होगा। कृपया बाद में भरें।");
  $('b').disabled=true;$('b').textContent="भेज रहे हैं…";say("");let ok=false;
  for(let i=0;i<3&&!ok;i++){try{const r=await(await fetch(URL_,{method:'POST',body:JSON.stringify(o)})).json();ok=r.ok;if(r.why&&r.why!=='busy')break}catch(x){}if(!ok)await new Promise(z=>setTimeout(z,1500*(i+1)))}
  $('b').disabled=false;$('b').textContent="Submit / भेजें";
