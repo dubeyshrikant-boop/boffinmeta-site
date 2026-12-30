@@ -77,7 +77,7 @@
   function awake() { if (on && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () { /* phone says no */ }); }
   function start() {
     if (!navigator.geolocation) return say('या फोनवर GPS नाही.', 'bad');
-    on = true; at = null; home = null; sent = 0; go.className = 'on'; go.innerHTML = '■<br>ड्युटी संपवा'; say('ठिकाण घेत आहे… फोनने विचारल्यास «परवानगी द्या / Allow» दाबा.');
+    on = true; at = null; home = null; sent = 0; go.className = $('wave').className = 'on'; $('wave').className = 'wave on'; go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>ड्युटी संपवा'; say('ठिकाण घेत आहे… फोनने विचारल्यास «परवानगी द्या / Allow» दाबा.');
     if (navigator.getBattery) navigator.getBattery().then(function (q) { var f = function () { bat = Math.round(q.level * 100); }; f(); q.addEventListener('levelchange', f); }).catch(function () { /* */ });
     watch = navigator.geolocation.watchPosition(function (p) { last = { la: p.coords.latitude, lo: p.coords.longitude, a: p.coords.accuracy, v: p.coords.speed }; tick(); }, function (e) {
       if (e.code === 1) { stop(false); say('परवानगी मिळाली नाही. फोनच्या Settings → Location सुरू करा आणि या पानाला परवानगी द्या.', 'bad'); } else say('GPS मिळत नाही — फोनचे Location सुरू आहे का पाहा.', 'bad');
@@ -86,7 +86,7 @@
   }
   function stop(tell) {
     on = false; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; clearInterval(tm); last = null; if (lock) { lock.release().catch(function () { /* */ }); lock = null; }
-    go.className = ''; go.innerHTML = '▶<br>ड्युटी सुरू';
+    go.className = ''; $('wave').className = 'wave'; go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>ड्युटी सुरू';
     if (tell) { say('ड्युटी संपवत आहे…'); send({ e: 1 }, 0).then(function () { say('✔ ड्युटी संपली. आता आपले ठिकाण कोणालाही दिसत नाही.'); }).catch(function () { say('ठिकाण पाठवणे बंद झाले. (संस्थेला «ड्युटी संपली» कळवण्यासाठी इंटरनेट मिळाले नाही.)', 'bad'); }); }
   }
   go.onclick = function () { if (on) stop(true); else start(); };

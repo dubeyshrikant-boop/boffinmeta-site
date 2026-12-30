@@ -116,6 +116,8 @@
       if (!L.length) side.appendChild(B.el('p', 'mute', o.empty || 'अजून एकही वसुली अधिकारी जोडलेला नाही.'));
     }
     function fit() { var p = Object.keys(O).map(function (i) { return O[i]; }).filter(function (x) { return x.p && x.st; }).map(function (x) { return x.p; }); if (!p.length) p = Object.keys(O).map(function (i) { return O[i].p; }).filter(Boolean); if (p.length) B.fit(map, p, 80); return p.length; }
+    /* somebody on duty drove out of the picture: the map follows, unless the user moved it himself */
+    function lost() { if (!map || hand || sel) return false; var g = map.getBounds(); return Object.keys(O).some(function (i) { return live(O[i]) && !g.contains(O[i].p); }); }
     function list(R) {
       Object.keys(O).forEach(function (i) { if (!R.o[i]) { if (O[i].mk) O[i].mk.remove(); if (sel === i) { sel = null; trail(null); } delete O[i]; } });
       Object.keys(R.o).forEach(function (i) { var x = officer(i); x.n = R.o[i].n; x.m = R.o[i].m; });
@@ -185,7 +187,7 @@
           return Promise.all(j.all.filter(function (r) { return O[r.id]; }).map(function (r) {
             var x = O[r.id], was = live(x); x.box = r.k; if (r.t === x.t && r.st === x.st) return;
             return take(x, r).then(function () { if (!was && live(x)) fresh = true; }).catch(function () { /* one unreadable phone never hides the others */ });
-          })).then(function () { if (want && j.trail && O[want]) return way(O[want], j.trail); }).then(function () { if ((first || fresh) && !sel && fit()) first = false; draw(); });
+          })).then(function () { if (want && j.trail && O[want]) return way(O[want], j.trail); }).then(function () { if ((first || fresh || lost()) && !sel && fit()) first = false; draw(); });
         }).catch(function () { note('bad'); });
       }).catch(function () { if (me === turn) note('off'); }).then(function () { if (me === turn && !stop) tm = setTimeout(ask, Object.keys(O).some(function (i) { return live(O[i]); }) ? 4000 : 5000); });
     }
