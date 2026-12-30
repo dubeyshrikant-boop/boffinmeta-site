@@ -72,7 +72,7 @@
     send({ p: [+p.la.toFixed(6), +p.lo.toFixed(6)], a: Math.round(p.a), s: Math.round(v * 10) / 10, b: bat, i: idle }, 1).then(function (r) {
       sent = now; at = p; looked = r.watch; busy = false; if (!on) return;
       say('🟢 ड्युटी सुरू आहे — ठिकाण पोहोचले ' + deva(new Date().toLocaleTimeString('en-GB')), 'ok');
-    }).catch(function (e) { busy = false; if (e.message === 'link') { stop(false); store(null); say('संस्थेने ही जोडणी बंद केली आहे. पुन्हा जोडण्यासाठी पान नव्याने उघडा.', 'bad'); go.disabled = true; } else if (on) say('⏳ इंटरनेट नाही — आले की आपोआप जाईल.', 'bad'); });
+    }).catch(function (e) { busy = false; if (e.message === 'due') { stop(false); say('संस्थेची सेवा सध्या बंद आहे. त्यामुळे ठिकाण पाठवले जात नाही. संस्थेला कळवा.', 'bad'); } else if (e.message === 'link') { stop(false); store(null); say('संस्थेने ही जोडणी बंद केली आहे. पुन्हा जोडण्यासाठी पान नव्याने उघडा.', 'bad'); go.disabled = true; } else if (on) say('⏳ इंटरनेट नाही — आले की आपोआप जाईल.', 'bad'); });
   }
   function awake() { if (on && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () { /* phone says no */ }); }
   function start() {

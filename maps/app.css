@@ -16,3 +16,4 @@
 .act{display:flex;gap:8px;margin-top:9px}.act button{flex:1;border:0;border-radius:12px;padding:11px;font-family:inherit;font-size:15px;font-weight:700;background:#12865a;color:#fff}.act button.x{background:#fbe3e3;color:#a61b1b;flex:.6}
 .top.d{background:linear-gradient(100deg,#8c1f3f,#e0522d 60%,#ff9a3c)}.inv{border:2px solid #b9d5c7;border-radius:16px;padding:12px;margin-top:12px}.inv p{margin:0 0 10px;font-weight:600}.bad{color:#b3261e;font-weight:600}
 .other{display:block;text-align:center;padding:14px;color:#0b5136;font-weight:700;font-size:17px}.sheet .card p{margin:4px 0 14px;font-size:17px}
+.pr{margin:12px 0 0;font-weight:700;color:#0b5136;text-align:center}

@@ -126,12 +126,60 @@
       return key(x).then(function (k) { return Promise.all(P.map(function (q) { return open(k, q[1]).then(function (v) { return v.p ? [v.p[1], v.p[0], q[0]] : null; }).catch(function () { return null; }); })); })
         .then(function (p) { x.tr = p.filter(Boolean); if (sel === x.id) { trail(x); if (!x.p && x.tr.length) B.fit(map, x.tr.map(function (q) { return [q[0], q[1]]; }), 70); } });
     }
+    /* the 30 days: the pay card in place of the list; the money is seen by the service itself, so the map opens without any code */
+    var payEl = null, warn = null;
+    function rs(n) { return '₹' + B.deva(n.toLocaleString('en-IN')); }
+    function day(t) { return B.deva(t.split('-').reverse().join('-')); }
+    /* the unit's own amount to Boffin's UPI ID: QR (another phone / computer) + «UPI ॲप उघडा» (this phone); the service sees the money itself */
+    var MAIL = 'bmaps.mail';
+    function pay(box) {
+      box.textContent = ''; var f = B.el('form'), i = B.el('input'), g = B.el('button', '', 'पुढे ›'), e = B.el('p', 'bml-pe'); i.type = 'email'; i.required = true; i.maxLength = 120; i.placeholder = 'बिलासाठी ई-मेल'; i.autocomplete = 'email'; try { i.value = localStorage[MAIL] || ''; } catch (x) { /* private window */ }
+      f.appendChild(i); f.appendChild(g); f.appendChild(e); box.appendChild(f); i.focus();
+      f.onsubmit = function (v) {
+        v.preventDefault(); g.disabled = true; e.textContent = '';
+        keysP.then(function () { return B.ask(o.api, { a: 'pay', room: K.room, read: K.read, mail: i.value }); }).then(function (j) {
+          if (j.ok) { try { localStorage[MAIL] = j.mail; } catch (x) { /* */ } return qr(box, j); }
+          e.textContent = j.error === 'mail' ? 'ई-मेल बरोबर लिहा.' : j.error === 'full' ? 'सध्या नवीन युनिटसाठी जागा नाही. पैसे भरू नका. थोड्या दिवसांनी पुन्हा पाहा.' : j.error === 'early' ? 'सेवा ' + day(j.till) + ' पर्यंत सुरू आहे.' : 'थोड्या वेळाने पुन्हा दाबा.';
+        }).catch(function () { e.textContent = 'इंटरनेट पाहा आणि पुन्हा दाबा.'; }).then(function () { g.disabled = false; });
+      };
+    }
+    function qr(box, j) {
+      var u = 'upi://pay?pa=' + j.upi + '&pn=' + encodeURIComponent('Boffin Meta LLP') + '&am=' + j.amt + '&cu=INR&tn=' + encodeURIComponent('Boffin Maps ' + K.room.slice(0, 6)), n = B.deva(Number(j.amt).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
+      box.textContent = ''; box.parentNode.classList.add('bml-q'); box.appendChild(B.el('strong', 'bml-pa', '₹' + n)); box.appendChild(B.el('p', '', 'अगदी हीच रक्कम भरा, एक पैसाही कमी-जास्त नको. त्यावरून तुमचे पैसे ओळखले जातात.'));
+      if (window.qrcode) { var q = qrcode(0, 'M'), d = B.el('div', 'bml-qr'); q.addData(u); q.make(); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); box.appendChild(d); }
+      if (/Android|iPhone/i.test(navigator.userAgent)) { var a = B.el('a', 'bml-p2', 'UPI ॲप उघडा'); a.href = u; box.appendChild(a); }
+      box.appendChild(B.el('p', 'bml-id', 'UPI ID: ' + j.upi + ' · Boffin Meta LLP'));
+      box.appendChild(B.el('p', '', 'पैसे मिळाले की सेवा आपोआप सुरू होते आणि बिल ई-मेलवर जाते.'));
+      var t = B.el('details'), s = B.el('summary', '', 'पैसे भरले, पण सुरू झाले नाही?'), f = B.el('form'), i = B.el('input'), g = B.el('button', '', 'पाठवा'), e = B.el('p', 'bml-pe'); i.inputMode = 'numeric'; i.maxLength = 16; i.placeholder = 'UPI व्यवहार क्रमांक (१२ अंकी)';
+      f.appendChild(i); f.appendChild(g); f.appendChild(e); t.appendChild(s); t.appendChild(f); box.appendChild(t);
+      f.onsubmit = function (v) {
+        v.preventDefault(); g.disabled = true; var r = i.value.replace(/[०-९]/g, function (c) { return '०१२३४५६७८९'.indexOf(c); });
+        B.ask(o.api, { a: 'utr', room: K.room, read: K.read, ref: r }).then(function (j) { if (j.open) return ask(); e.textContent = j.ok ? '✔ क्रमांक मिळाला. बँकेचा संदेश आला की सेवा सुरू होईल.' : j.error === 'ref' ? 'UPI ॲपमधला १२ अंकी क्रमांक (UTR) लिहा.' : 'थोड्या वेळाने पुन्हा दाबा.'; })
+          .catch(function () { e.textContent = 'इंटरनेट पाहा आणि पुन्हा दाबा.'; }).then(function () { g.disabled = false; });
+      };
+    }
+    function due(j) {
+      note('on'); Object.keys(O).forEach(function (i) { if (O[i].mk) O[i].mk.remove(); }); O = api.officers = {}; sel = null; ver = null; first = true; if (warn) { warn.remove(); warn = null; } if (map) trail(null);
+      if (!payEl) {
+        payEl = B.el('div', 'bml-pay'); side.style.display = 'none'; side.parentNode.insertBefore(payEl, side); if (o.due) o.due(true);
+        payEl.appendChild(B.el('b', '', j.till ? '३० दिवस पूर्ण झाले (' + day(j.till) + ')' : 'थेट ठिकाण सुरू करा')); payEl.appendChild(B.el('strong', '', rs(j.price)));
+        payEl.appendChild(B.el('p', '', B.deva(j.days) + ' दिवस · ' + B.deva(j.max) + ' एजंटपर्यंत · एक संस्था किंवा एक शाखा'));
+        var box = B.el('div', 'bml-pm'); payEl.appendChild(box); payEl.appendChild(B.el('small', '', 'कोड किंवा पासवर्ड नाही. भरलेले पैसे परत मिळत नाहीत.')); pay(box);
+      }
+    }
+    function paid() { payEl.remove(); payEl = null; side.style.display = ''; if (o.due) o.due(false); note('on'); }
+    function soon(j) {                                       /* the last three days: pay early, the days are added at the end */
+      if (!warn) { warn = B.el('div', 'bml-due'); warn.appendChild(B.el('span')); var g = B.el('button', '', 'आत्ताच भरा'), box = B.el('div', 'bml-pm'); g.onclick = function () { g.remove(); pay(box); }; warn.appendChild(g); warn.appendChild(box); side.parentNode.insertBefore(warn, side); }
+      warn.firstChild.textContent = j.left > 0 ? 'सेवा ' + B.deva(j.left) + ' दिवसांत संपेल.' : 'सेवेचा आज शेवटचा दिवस आहे.';
+    }
     /* ask → show → ask again: 4 s while someone is on duty, 5 s otherwise; nothing while the page is hidden */
     function ask() {
       clearTimeout(tm); if (stop || document.hidden) return; var me = ++turn, want = sel && !(O[sel] || {}).tr ? sel : null;
       return keysP.then(function () { return B.ask(o.api, { a: 'live', room: K.room, read: K.read, v: ver, trail: want }); }).then(function (j) {
         if (me !== turn) return;
-        if (j.error === 'key') { stop = true; note('key'); return; } if (!j.ok) throw new Error('net');
+        if (j.error === 'key') { stop = true; note('key'); return; }
+        if (j.error === 'due') return due(j); if (payEl) paid(); if (j.left <= 3) soon(j); else if (warn) { warn.remove(); warn = null; }
+        if (!j.ok) throw new Error('net');
         off = j.now - Date.now(); note('on');
         return (j.roster ? open(K.roster, j.roster).then(function (R) { list(R); ver = j.v; }) : Promise.resolve()).then(function () { draw(); return mapP; }).then(function () {
           var fresh = false;
@@ -142,8 +190,9 @@
         }).catch(function () { note('bad'); });
       }).catch(function () { if (me === turn) note('off'); }).then(function () { if (me === turn && !stop) tm = setTimeout(ask, Object.keys(O).some(function (i) { return live(O[i]); }) ? 4000 : 5000); });
     }
+    var api = { fit: function () { sel = null; follow = hand = false; trail(null); fit(); draw(); }, map: mapP, officers: O, choose: choose, ask: ask };
     ask(); draw(); setInterval(function () { draw(); Object.keys(O).forEach(function (i) { if (O[i].mk) marker(O[i]); }); }, 15000);
     document.addEventListener('visibilitychange', function () { if (sel && O[sel] && !document.hidden) O[sel].tr = null; ask(); });
-    return { fit: function () { sel = null; follow = hand = false; trail(null); fit(); draw(); }, map: mapP, officers: O, choose: choose, ask: ask };
+    return api;
   };
 })();
