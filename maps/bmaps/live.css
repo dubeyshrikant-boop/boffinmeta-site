@@ -1,4 +1,4 @@
-.bml{position:relative;width:46px;height:46px;cursor:pointer;--c:#1c7ed6}
+.bml{width:46px;height:46px;cursor:pointer;--c:#1c7ed6}
 .bml b{position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--c) 62%,#fff),var(--c) 62%);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 15px/1 "Mukta","Noto Sans Devanagari",sans-serif;box-shadow:0 3px 9px rgba(0,0,0,.38)}
 .bml i{position:absolute;inset:0;border-radius:50%;background:var(--c);opacity:0}
 .bml.on i{animation:bmlp 1.9s ease-out infinite}
