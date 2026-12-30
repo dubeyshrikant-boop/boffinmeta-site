@@ -146,9 +146,8 @@
     function qr(box, j) {
       var u = 'upi://pay?pa=' + j.upi + '&pn=' + encodeURIComponent('Boffin Meta LLP') + '&am=' + j.amt + '&cu=INR&tn=' + encodeURIComponent('Boffin Maps ' + K.room.slice(0, 6)), n = B.deva(Number(j.amt).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
       box.textContent = ''; box.parentNode.classList.add('bml-q'); box.appendChild(B.el('strong', 'bml-pa', '₹' + n)); box.appendChild(B.el('p', '', 'अगदी हीच रक्कम भरा, एक पैसाही कमी-जास्त नको. त्यावरून तुमचे पैसे ओळखले जातात.'));
-      if (window.qrcode) { var q = qrcode(0, 'M'), d = B.el('div', 'bml-qr'); q.addData(u); q.make(); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); box.appendChild(d); }
+      if (window.upiCard) { var d = B.el('div', 'bml-qr'); d.innerHTML = upiCard(u, j.upi); box.appendChild(d); }
       if (/Android|iPhone/i.test(navigator.userAgent)) { var a = B.el('a', 'bml-p2', 'UPI ॲप उघडा'); a.href = u; box.appendChild(a); }
-      box.appendChild(B.el('p', 'bml-id', 'UPI ID: ' + j.upi + ' · Boffin Meta LLP'));
       box.appendChild(B.el('p', '', 'पैसे मिळाले की सेवा आपोआप सुरू होते आणि बिल ई-मेलवर जाते.'));
       var t = B.el('details'), s = B.el('summary', '', 'पैसे भरले, पण सुरू झाले नाही?'), f = B.el('form'), i = B.el('input'), g = B.el('button', '', 'पाठवा'), e = B.el('p', 'bml-pe'); i.inputMode = 'numeric'; i.maxLength = 16; i.placeholder = 'UPI व्यवहार क्रमांक (१२ अंकी)';
       f.appendChild(i); f.appendChild(g); f.appendChild(e); t.appendChild(s); t.appendChild(f); box.appendChild(t);
