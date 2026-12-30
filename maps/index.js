@@ -52,5 +52,8 @@
     if (v && v.a && !confirm('या फोनवर «' + v.s + '» आधीच सुरू आहे. त्याऐवजी ही नवीन लिंक वापरायची?')) h = ''; else { v = { m: h, o: {} }; put(v); }
   }
   if (h) { if (/iP(hone|ad|od)/.test(navigator.userAgent)) { var mf = document.querySelector('link[rel=manifest]'); if (mf) mf.remove(); } else history.replaceState(null, '', location.pathname); }
-  if (v && ok.test(v.m)) run(v); else { $('first').hidden = false; }
+  if (v && ok.test(v.m)) run(v); else {
+    $('first').hidden = false;
+    if (/Android/i.test(navigator.userAgent) && !/; wv\)/.test(navigator.userAgent)) fetch('app.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { if (!a || !a.control) return; $('appbox').hidden = false; $('app').href = a.control; }).catch(function () { /* no app yet */ });
+  }
 })();
