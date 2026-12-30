@@ -1,0 +1,145 @@
+/* 📡 थेट ठिकाण — the manager's screen (the same script in the program and on the phone). BMLIVE({el, side, m, base, near}) */
+(function () {
+  'use strict';
+  var B = window.BMAPS, C = crypto.subtle, enc = new TextEncoder(), dec = new TextDecoder();
+  var PAL = ['#e6194b', '#0082c8', '#f58231', '#3cb44b', '#911eb4', '#e6ac00', '#00a8a8', '#f032e6', '#5b5bd6', '#8a5a00', '#d62f7f', '#2b8a3e'];
+  function ub(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var t = atob(s + '==='.slice((s.length + 3) % 4)); var a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
+  function b(a) { return btoa(String.fromCharCode.apply(null, new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function mac(k, t) { return C.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']).then(function (h) { return C.sign('HMAC', h, enc.encode(t)); }); }
+  function aes(k) { return C.importKey('raw', k, 'AES-GCM', false, ['encrypt', 'decrypt']); }
+  function open(k, s) { var x = ub(s); return C.decrypt({ name: 'AES-GCM', iv: x.slice(0, 12) }, k, x.slice(12)).then(function (p) { return JSON.parse(dec.decode(p)); }); }
+  function hex(a) { return Array.prototype.map.call(new Uint8Array(a), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function seal(k, x) { var iv = crypto.getRandomValues(new Uint8Array(12)); return C.encrypt({ name: 'AES-GCM', iv: iv }, k, enc.encode(JSON.stringify(x))).then(function (c) { var o = new Uint8Array(12 + c.byteLength); o.set(iv); o.set(new Uint8Array(c), 12); var t = ''; for (var i = 0; i < o.length; i += 4096) t += String.fromCharCode.apply(null, o.subarray(i, i + 4096)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }); }
+  function sha(t) { return C.digest('SHA-256', enc.encode(t)).then(hex); }
+  /* a collector's key comes in a box only the society's private key (kept in the closed roster) opens: ECDH P-256 → AES-GCM */
+  function unbox(jwk, t) {
+    var p = t.split('.'); return Promise.all([C.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']), C.importKey('raw', ub(p[0]), { name: 'ECDH', namedCurve: 'P-256' }, false, [])])
+      .then(function (k) { return C.deriveBits({ name: 'ECDH', public: k[1] }, k[0], 256); }).then(function (z) { return mac(z, 'box'); }).then(aes).then(function (k) { return open(k, p[1]); }).then(function (v) { return ub(v.k); });
+  }
+  /* the meeting point (licences/lic2_server.gs «bm»): plain text, so the browser asks no second question */
+  B.ask = function (u, x) { x.op = 'bm'; return fetch(u, { method: 'POST', body: JSON.stringify(x) }).then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }); };
+  B.crypto = { ub: ub, b: b, mac: mac, aes: aes, open: open, hex: hex, seal: seal, sha: sha };
+  function dist(a, c) { var R = 6371000, r = Math.PI / 180, x = Math.sin((c[1] - a[1]) * r / 2), y = Math.sin((c[0] - a[0]) * r / 2), h = x * x + Math.cos(a[1] * r) * Math.cos(c[1] * r) * y * y; return 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
+  B.dist = dist;
+  function ago(ms) { var s = Math.max(0, Math.round(ms / 1000)); return s < 45 ? 'आत्ता' : s < 3600 ? B.deva(Math.max(1, Math.round(s / 60))) + ' मिनिटांपूर्वी' : s < 86400 ? B.deva(Math.floor(s / 3600)) + ' तासांपूर्वी' : B.deva(Math.floor(s / 86400)) + ' दिवसांपूर्वी'; }
+  function hm(t) { return B.deva(new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); }
+  function far(m) { return m < 1000 ? B.deva(Math.round(m / 10) * 10) + ' मी.' : B.deva((m / 1000).toFixed(1)) + ' किमी'; }
+  function ini(n) { return n.replace(/^(श्री|सौ|श्रीमती|कु|shri|smt|mr|mrs)\.?\s+/i, '').split(/\s+/).slice(0, 2).map(function (w) { var g = window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter('mr').segment(w), function (z) { return z.segment; }) : w; return g[0] || ''; }).join(''); }
+
+  window.BMLIVE = function (o) {
+    var O = {}, off = 0, sel = null, first = true, map = null, keysP, K = {}, ver = null, tm = 0, turn = 0, stop = false, note = o.note || function () {};
+    var M = ub(o.m), side = o.side;
+    keysP = Promise.all([mac(M, 'room'), mac(M, 'read'), mac(M, 'roster').then(aes)]).then(function (r) { K.room = hex(r[0]).slice(0, 32); K.read = b(r[1]); K.roster = r[2]; });
+    var mapP = B.open(o.el, o.center ? { center: o.center, zoom: 12 } : {}).then(function (m) {
+      map = m;
+      m.addSource('tr', { type: 'geojson', lineMetrics: true, data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'trw', type: 'line', source: 'tr', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10, 'line-opacity': .85 } });
+      m.addLayer({ id: 'trc', type: 'line', source: 'tr', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 6 } });
+      m.on('dragstart', function () { follow = false; });
+      return m;
+    });
+    var follow = false;
+    function officer(id) { return O[id] || (O[id] = { id: id, n: '…', t: 0, st: 0, c: PAL[Object.keys(O).length % PAL.length] }); }
+    function key(x) { if (x.kb !== x.box) { x.kb = x.box; x.k = unbox(K.jwk, x.box).then(function (k) { return mac(k, 'e'); }).then(aes); } return x.k; }
+    function live(x) { return x.st === 1 && x.p && Date.now() + off - x.t < 5 * 60000; }
+    function state(x) { if (!x.box) return ['off', 'ॲप अजून जोडलेले नाही']; if (x.box === 'x') return ['off', 'अधिकाऱ्याने जोडणी काढली']; if (!x.t || !x.p && !x.st) return ['off', x.t ? 'ड्युटी संपली' + (x.t ? ' · ' + ago(Date.now() + off - x.t) : '') : '✔ जोडले — ड्युटी सुरू केलेली नाही']; if (!x.st) return ['off', 'ड्युटी संपली · ' + ago(Date.now() + off - x.t)]; var d = Date.now() + off - x.t; return [d < 5 * 60000 ? 'on' : 'late', (d < 5 * 60000 ? '' : 'संपर्क नाही — ') + ago(d)]; }
+    function marker(x) {
+      if (!x.mk) {
+        var e = B.el('div', 'bml'); e.style.setProperty('--c', x.c); e.appendChild(B.el('i')); x.face = B.el('b', '', ini(x.n)); e.appendChild(x.face); x.tag = B.el('span', '', x.n); e.appendChild(x.tag);
+        e.onclick = function (ev) { ev.stopPropagation(); choose(x.id); };
+        x.at = x.p.slice(); x.mk = B.mark(map, e, x.p[0], x.p[1]);
+      }
+      x.face.textContent = ini(x.n); x.tag.textContent = x.n.split(/\s+/)[0]; x.mk.getElement().className = x.mk.getElement().className.replace(/ (on|off|late|sel)\b/g, '') + ' ' + state(x)[0] + (sel === x.id ? ' sel' : '');
+    }
+    function glide(x) {                                   /* the mark slides to the new place, it does not jump */
+      if (!map) return; marker(x);
+      var a = x.at.slice(), z = x.p.slice(), t0 = performance.now(), T = document.hidden || dist(a, z) > 5000 ? 0 : 1400, run = x.run = {};
+      (function step(t) { if (x.run !== run) return; var q = T ? Math.min(1, Math.max(0, (t - t0) / T)) : 1, e = q * (2 - q); x.at = [a[0] + (z[0] - a[0]) * e, a[1] + (z[1] - a[1]) * e]; x.mk.setLngLat(x.at); if (q < 1) requestAnimationFrame(step); })(t0);
+      if (follow && sel === x.id) map.easeTo({ center: z, duration: 1200 });
+    }
+    function take(x, r) {
+      x.t = r.t; x.st = r.st;
+      if (!r.d) { x.p = null; if (x.mk) { x.mk.remove(); x.mk = null; } return Promise.resolve(); }
+      return key(x).then(function (k) { return open(k, r.d); }).then(function (v) {
+        if (r.t < x.t) return;
+        if (v.n && x.n === '…') x.n = v.n;
+        x.v = v;
+        if (v.p) { x.p = [v.p[1], v.p[0]]; if (map) glide(x); } else { x.p = null; x.v = {}; x.run = {}; if (x.mk) { x.mk.remove(); x.mk = null; } }
+        if (sel === x.id && x.tr && v.p && r.st) { x.tr.push([v.p[1], v.p[0], r.t]); trail(x); }
+      }).catch(function () { x.p = x.p || null; });
+    }
+    function stops(tr) {
+      var S = [], i = 0;
+      while (i < tr.length) { var j = i; while (j + 1 < tr.length && dist(tr[i], tr[j + 1]) < 70) j++; var till = j + 1 < tr.length ? tr[j + 1][2] : tr[j][2]; if (till - tr[i][2] >= 300000 && till - tr[j][2] < 900000) S.push({ at: tr[i], a: tr[i][2], z: till }); i = j + 1; }
+      return S;
+    }
+    function trail(x) {
+      if (!map) return; var p = (x && x.tr || []), f = p.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: p.map(function (q) { return [q[0], q[1]]; }) } }] : [];
+      map.getSource('tr').setData({ type: 'FeatureCollection', features: f });
+      if (x) map.setPaintProperty('trc', 'line-gradient', ['interpolate', ['linear'], ['line-progress'], 0, '#ffd43b', .5, '#ff922b', 1, x.c]);
+      (x && x.km || []).forEach(function (m) { m.remove(); });
+      if (x && p.length > 1) { var s = B.el('div', 'bml-s', '🚩 ' + hm(p[0][2])); x.km = [B.mark(map, s, p[0][0], p[0][1], 'bottom')]; stops(p).forEach(function (q, i) { var e = B.el('div', 'bml-n', B.deva(i + 1)); e.style.background = x.c; x.km.push(B.mark(map, e, q.at[0], q.at[1])); }); }
+    }
+    function choose(id) {
+      var x = O[id], old = sel && O[sel]; if (old && old.km) { old.km.forEach(function (m) { m.remove(); }); old.km = []; }
+      sel = sel === id ? null : id; follow = !!sel; trail(null);
+      if (sel && x.p) map.flyTo({ center: x.p, zoom: Math.max(map.getZoom(), 15), duration: 900 });
+      if (sel) { x.tr = null; ask(); }
+      Object.keys(O).forEach(function (i) { if (O[i].p && map) marker(O[i]); }); draw();
+    }
+    function near(p) {
+      if (!o.near || !o.near.length || !p) return ''; var best = null, bd = 400;
+      o.near.forEach(function (a) { var d = dist(p, [a.lo, a.la]); if (d < bd) { bd = d; best = a; } });
+      return best ? '🏠 ' + best.n + ' यांच्या घरापासून ' + far(Math.max(bd, 10)) : '';
+    }
+    function draw() {
+      if (!side) return; side.textContent = '';
+      var L = Object.keys(O).map(function (i) { return O[i]; }).sort(function (a, c) { return (live(c) - live(a)) || (c.st - a.st) || a.n.localeCompare(c.n, 'mr'); });
+      var h = B.el('div', 'bml-h', B.deva(L.filter(live).length) + ' जण आत्ता ड्युटीवर'); h.appendChild(B.el('small', '', ' · एकूण ' + B.deva(L.length))); side.appendChild(h);
+      L.forEach(function (x) {
+        var s = state(x), r = B.el('div', 'bml-r ' + s[0] + (sel === x.id ? ' sel' : '')); r.setAttribute('role', 'button'); r.tabIndex = 0; r.onkeydown = function (ev) { if (ev.key === 'Enter' && map) choose(x.id); }; r.style.setProperty('--c', x.c);
+        r.appendChild(B.el('i', '', ini(x.n))); var t = B.el('span'); t.appendChild(B.el('b', '', x.n)); t.appendChild(B.el('small', '', s[1])); r.appendChild(t);
+        var v = x.v || {}, e = B.el('em'); if (live(x)) e.textContent = (v.s > 12 ? '🏍 ' + B.deva(Math.round(v.s)) + ' किमी/ता' : v.s > 1.5 ? '🚶 चालत' : '📍 थांबले') + (v.b >= 0 ? '  🔋' + B.deva(v.b) + '%' : ''); r.appendChild(e);
+        if (sel === x.id && (x.p || (x.tr || []).length || o.extra)) {
+          var d = B.el('div', 'bml-d'); var nr = near(x.p); if (nr) d.appendChild(B.el('p', '', nr));
+          var km = 0, tr = x.tr || []; for (var i = 1; i < tr.length; i++) km += dist(tr[i - 1], tr[i]);
+          if (tr.length) d.appendChild(B.el('p', '', 'आजचा प्रवास ' + far(km) + (tr.length ? ' · सुरुवात ' + hm(tr[0][2]) : '') + (v.a ? ' · अचूकता ±' + B.deva(Math.round(v.a)) + ' मी.' : '')));
+          stops(tr).forEach(function (q, i) { var w = near(q.at), e = B.el('div', 'bml-t', B.deva(i + 1) + '. ' + hm(q.a) + ' ते ' + hm(q.z) + ' — ' + B.deva(Math.round((q.z - q.a) / 60000)) + ' मिनिटे थांबले' + (w ? ' · ' + w : '')); e.onclick = function (ev) { ev.stopPropagation(); follow = false; map.flyTo({ center: [q.at[0], q.at[1]], zoom: 17 }); }; d.appendChild(e); });
+          if (x.p) { var g = B.link('https://www.google.com/maps/dir/?api=1&destination=' + x.p[1] + ',' + x.p[0], '🧭 तेथे जाण्याचा रस्ता'); g.target = '_blank'; g.rel = 'noopener'; g.onclick = function (ev) { ev.stopPropagation(); }; d.appendChild(g); } if (o.extra) o.extra(x, d); r.appendChild(d);
+        }
+        r.onclick = function () { if (map) choose(x.id); }; side.appendChild(r);
+      });
+      if (!L.length) side.appendChild(B.el('p', 'mute', o.empty || 'अजून एकही वसुली अधिकारी जोडलेला नाही.'));
+    }
+    function fit() { var p = Object.keys(O).map(function (i) { return O[i]; }).filter(function (x) { return x.p && x.st; }).map(function (x) { return x.p; }); if (!p.length) p = Object.keys(O).map(function (i) { return O[i].p; }).filter(Boolean); if (p.length) B.fit(map, p, 80); return p.length; }
+    function list(R) {
+      Object.keys(O).forEach(function (i) { if (!R.o[i]) { if (O[i].mk) O[i].mk.remove(); if (sel === i) { sel = null; trail(null); } delete O[i]; } });
+      Object.keys(R.o).forEach(function (i) { officer(i).n = R.o[i].n; });
+      K.jwk = R.k; if (o.onroster) o.onroster(R);
+      if (R.c && !o._off) { o._off = 1; mapP.then(function () { B.mark(map, B.el('div', 'bhu-o', '🏢'), R.c[1], R.c[0], 'bottom'); if (first) map.jumpTo({ center: [R.c[1], R.c[0]], zoom: 12 }); }); }
+    }
+    function way(x, P) {
+      return key(x).then(function (k) { return Promise.all(P.map(function (q) { return open(k, q[1]).then(function (v) { return v.p ? [v.p[1], v.p[0], q[0]] : null; }).catch(function () { return null; }); })); })
+        .then(function (p) { x.tr = p.filter(Boolean); if (sel === x.id) { trail(x); if (!x.p && x.tr.length) B.fit(map, x.tr.map(function (q) { return [q[0], q[1]]; }), 70); } });
+    }
+    /* ask → show → ask again: 4 s while someone is on duty, 5 s otherwise; nothing while the page is hidden */
+    function ask() {
+      clearTimeout(tm); if (stop || document.hidden) return; var me = ++turn, want = sel && !(O[sel] || {}).tr ? sel : null;
+      return keysP.then(function () { return B.ask(o.api, { a: 'live', room: K.room, read: K.read, v: ver, trail: want }); }).then(function (j) {
+        if (me !== turn) return;
+        if (j.error === 'key') { stop = true; note('key'); return; } if (!j.ok) throw new Error('net');
+        off = j.now - Date.now(); note('on');
+        return (j.roster ? open(K.roster, j.roster).then(function (R) { list(R); ver = j.v; }) : Promise.resolve()).then(function () { draw(); return mapP; }).then(function () {
+          var fresh = false;
+          return Promise.all(j.all.filter(function (r) { return O[r.id]; }).map(function (r) {
+            var x = O[r.id], was = live(x); x.box = r.k; if (r.t === x.t && r.st === x.st) return;
+            return take(x, r).then(function () { if (!was && live(x)) fresh = true; }).catch(function () { /* one unreadable phone never hides the others */ });
+          })).then(function () { if (want && j.trail && O[want]) return way(O[want], j.trail); }).then(function () { if ((first || fresh) && !sel && fit()) first = false; draw(); });
+        }).catch(function () { note('bad'); });
+      }).catch(function () { if (me === turn) note('off'); }).then(function () { if (me === turn && !stop) tm = setTimeout(ask, Object.keys(O).some(function (i) { return live(O[i]); }) ? 4000 : 5000); });
+    }
+    ask(); draw(); setInterval(function () { draw(); Object.keys(O).forEach(function (i) { if (O[i].mk) marker(O[i]); }); }, 15000);
+    document.addEventListener('visibilitychange', function () { if (sel && O[sel] && !document.hidden) O[sel].tr = null; ask(); });
+    return { fit: function () { sel = null; follow = false; trail(null); fit(); draw(); }, map: mapP, officers: O, choose: choose, ask: ask };
+  };
+})();

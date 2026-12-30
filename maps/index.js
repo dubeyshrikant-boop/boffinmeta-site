@@ -1,0 +1,56 @@
+/* Boffin Control — the main user's screen (the app and the page are the same). Two ways in:
+   his own start here (his number + the collectors' numbers; keys are made on this phone), or the link of सहकार जगदीश (only to look). */
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, X = BMAPS.crypto, ok = /^[A-Za-z0-9_-]{43}$/, net = $('net'), S = null, R = null, me = null, HERE = new URL('.', location.href.split('#')[0]).href;
+  function get() { try { return JSON.parse(localStorage.getItem('bm.c') || 'null'); } catch (e) { return null; } }
+  function put(v) { try { if (v) localStorage.setItem('bm.c', JSON.stringify(v)); else localStorage.removeItem('bm.c'); } catch (e) { /* private window */ } }
+  function rnd(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+  function say(t) { net.hidden = !t; net.textContent = t || ''; }
+  function number(t) { var n = t.replace(/[०-९]/g, function (c) { return '०१२३४५६७८९'.indexOf(c); }).replace(/\D/g, ''); if (n.length === 12 && n.slice(0, 2) === '91') n = n.slice(2); if (n.length === 11 && n[0] === '0') n = n.slice(1); return /^[6-9]\d{9}$/.test(n) ? n : ''; }
+  /* the list of collectors to the service — the same as boffinmaps/live.py setup_body */
+  function setup(v) {
+    var M = X.ub(v.m), P = Object.keys(v.o).map(function (i) { return X.sha('bm1|' + v.o[i].m).then(function (h) { return { id: i, h: h }; }); }), room, x = X.ub(v.k.x), y = X.ub(v.k.y), pub = new Uint8Array(65);
+    pub[0] = 4; pub.set(x, 1); pub.set(y, 33);
+    return X.mac(M, 'room').then(function (r) { room = X.hex(r).slice(0, 32); return Promise.all([Promise.all(P), X.mac(M, 'read').then(function (r) { return X.sha(X.b(r)); }), X.mac(M, 'roster').then(X.aes).then(function (k) { return X.seal(k, { s: v.s, c: null, o: v.o, k: v.k }); })]); })
+      .then(function (a) { return BMAPS.ask(BMAPI, { a: 'setup', room: room, admin: v.a, read: a[1], officers: a[0], roster: a[2], pub: X.b(pub), soc: v.s, mob: v.n }); })
+      .then(function (r) { if (!r.ok) throw new Error('net'); put(v); me = v; if (S) S.ask(); });
+  }
+  function pair() { return crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']).then(function (k) { return crypto.subtle.exportKey('jwk', k.privateKey); }).then(function (j) { return { kty: 'EC', crv: 'P-256', d: j.d, x: j.x, y: j.y }; }); }
+  function share(o) { location.href = 'https://wa.me/91' + o.m + '?text=' + encodeURIComponent('नमस्कार ' + o.n + ',\n' + me.s + ' — वसुली ड्युटीचे ॲप:\n' + HERE + 'duty\n\nॲपमध्ये आपला हाच मोबाइल नंबर टाका: ' + o.m + '\nकामावर निघताना «ड्युटी सुरू» आणि काम संपल्यावर «ड्युटी संपवा» दाबा.'); }
+  function copy() { return JSON.parse(JSON.stringify(me)); }
+  function extra(x, d) {
+    if (!me || !me.a) return;
+    var w = BMAPS.el('div', 'act'), a = BMAPS.el('button', '', '💬 ॲप पाठवा'), c = BMAPS.el('button', '', '🔄 फोन बदलला'), z = BMAPS.el('button', 'x', '✕ काढा'), bad = function () { alert('इंटरनेट पाहा आणि पुन्हा दाबा.'); };
+    a.onclick = function (e) { e.stopPropagation(); share(me.o[x.id]); };
+    c.onclick = function (e) { e.stopPropagation(); if (!confirm('जुना फोन बंद करून ' + x.n + ' यांचा नवीन फोन जोडायचा?')) return; var v = copy(); v.o[X.hex(rnd(4))] = v.o[x.id]; delete v.o[x.id]; setup(v).catch(bad); };
+    z.onclick = function (e) { e.stopPropagation(); if (!confirm(x.n + ' यांना यादीतून काढायचे? त्यांची जोडणी बंद होईल.')) return; var v = copy(); delete v.o[x.id]; setup(v).catch(bad); };
+    w.appendChild(a); if (x.box) w.appendChild(c); w.appendChild(z); d.appendChild(w);
+  }
+  function run(v) {
+    me = v; $('first').hidden = true; $('in').hidden = false; $('all').hidden = false; $('add').hidden = !v.a; if (v.s) $('soc').textContent = v.s;
+    S = BMLIVE({ el: $('map'), side: $('side'), m: v.m, api: BMAPI, extra: v.a ? extra : null, empty: v.a ? 'वर «➕ अधिकारी» दाबा आणि वसुली अधिकाऱ्याचे नाव व मोबाइल नंबर लिहा.' : null,
+      onroster: function (r) { R = r; if (r.s) $('soc').textContent = r.s; },
+      note: function (k) { say({ off: '⏳ इंटरनेट तुटले — पुन्हा जोडत आहे…', key: '⚠ ही लिंक आता चालत नाही. कार्यालयातून नवीन लिंक घ्या.', bad: '⚠ माहिती उघडता आली नाही.' }[k]); if (k === 'key' && !v.a) put(null); } });
+    $('all').onclick = function () { S.fit(); };
+  }
+  BMAPS.cfg = { style: 'bmaps/style.json', base: HERE.slice(0, -1), logo: 'bmaps/logo.svg' };
+  $('add').onclick = function () { $('sheet').hidden = false; $('who').value = $('wmob').value = ''; $('who').focus(); };
+  $('close').onclick = function () { $('sheet').hidden = true; };
+  $('send').onclick = function () {
+    var n = $('who').value.replace(/\s+/g, ' ').trim(), m = number($('wmob').value), b = $('send'); if (!n) { $('who').focus(); return; } if (!m) { alert('१० अंकी मोबाइल नंबर बरोबर लिहा.'); $('wmob').focus(); return; }
+    var ids = Object.keys(me.o); if (ids.some(function (i) { return me.o[i].m === m; })) { alert('हा नंबर आधीच यादीत आहे.'); return; } if (ids.length >= 40) { alert('एका संस्थेत ४० अधिकारी जोडता येतात.'); return; }
+    var v = copy(); v.o[X.hex(rnd(4))] = { n: n, m: m }; b.disabled = true;
+    setup(v).then(function () { $('sheet').hidden = true; if (confirm(n + ' यांचा नंबर जोडला. त्यांना WhatsApp वर ॲप पाठवायचे?')) share({ n: n, m: m }); }).catch(function () { alert('इंटरनेट पाहा आणि पुन्हा दाबा.'); }).then(function () { b.disabled = false; });
+  };
+  $('start').onclick = function () {
+    var s = $('name').value.replace(/\s+/g, ' ').trim(), n = number($('mob').value), b = $('start'); if (!s) { $('name').focus(); return; } if (!n) { alert('१० अंकी मोबाइल नंबर बरोबर लिहा.'); $('mob').focus(); return; }
+    b.disabled = true; pair().then(function (k) { return setup({ m: X.b(rnd(32)), a: X.b(rnd(32)), k: k, s: s, n: n, o: {} }); }).then(function () { run(me); }).catch(function () { alert('इंटरनेट पाहा आणि पुन्हा दाबा.'); }).then(function () { b.disabled = false; });
+  };
+  var h = location.hash.slice(1), v = get();
+  if (ok.test(h) && !(v && v.m === h)) {                          /* the link of सहकार जगदीश */
+    if (v && v.a && !confirm('या फोनवर «' + v.s + '» आधीच सुरू आहे. त्याऐवजी ही नवीन लिंक वापरायची?')) h = ''; else { v = { m: h, o: {} }; put(v); }
+  }
+  if (h) { if (/iP(hone|ad|od)/.test(navigator.userAgent)) { var mf = document.querySelector('link[rel=manifest]'); if (mf) mf.remove(); } else history.replaceState(null, '', location.pathname); }
+  if (v && ok.test(v.m)) run(v); else { $('first').hidden = false; }
+})();
