@@ -14,7 +14,7 @@
     pub[0] = 4; pub.set(x, 1); pub.set(y, 33);
     return X.mac(M, 'room').then(function (r) { room = X.hex(r).slice(0, 32); return Promise.all([Promise.all(P), X.mac(M, 'read').then(function (r) { return X.sha(X.b(r)); }), X.mac(M, 'roster').then(X.aes).then(function (k) { return X.seal(k, { s: v.s, c: null, o: v.o, k: v.k }); })]); })
       .then(function (a) { return BMAPS.ask(BMAPI, { a: 'setup', room: room, admin: v.a, read: a[1], officers: a[0], roster: a[2], pub: X.b(pub), soc: v.s, mob: v.n }); })
-      .then(function (r) { if (!r.ok) throw new Error(r.msg === 'unknown' ? 'soon' : 'net'); put(v); me = v; if (S) S.ask(); });
+      .then(function (r) { if (!r.ok) throw new Error(r.msg === 'unknown' ? 'soon' : r.error === 'limit' || r.error === 'full' ? r.error : 'net'); put(v); me = v; if (S) S.ask(); });
   }
   function pair() { return crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']).then(function (k) { return crypto.subtle.exportKey('jwk', k.privateKey); }).then(function (j) { return { kty: 'EC', crv: 'P-256', d: j.d, x: j.x, y: j.y }; }); }
   function share(o) { location.href = 'https://wa.me/91' + o.m + '?text=' + encodeURIComponent('नमस्कार ' + o.n + ',\n' + me.s + ' आपल्या ड्युटीच्या वेळी आपले ठिकाण पाहू इच्छिते.\n\nपरवानगी देण्यासाठी ही लिंक उघडा आणि «परवानगी द्या» दाबा:\n' + HERE + 'duty#' + o.m + '\n\nनंतर कामावर निघताना «ड्युटी सुरू» आणि काम संपल्यावर «ड्युटी संपवा» दाबा.'); }
@@ -37,7 +37,10 @@
   BMAPS.cfg = { style: 'bmaps/style.json', base: HERE.slice(0, -1), logo: 'bmaps/logo.svg' };
   $('add').onclick = function () { $('sheet').hidden = $('new').hidden = false; $('perm').hidden = true; $('who').value = $('wmob').value = ''; $('who').focus(); };
   $('close').onclick = $('later').onclick = function () { $('sheet').hidden = true; };
-  function fail(e) { alert(e && e.message === 'soon' ? 'ही सेवा अजून सुरू व्हायची आहे. थोड्या वेळाने पुन्हा पाहा.' : 'इंटरनेट पाहा आणि पुन्हा दाबा.'); }
+  function fail(e) {
+    var k = e && e.message;
+    if (k === 'limit' || k === 'full') { if (confirm(k === 'limit' ? 'मोफत सेवेत इतकेच एजंट जोडता येतात. जास्त एजंट हवेत का? Boffin Meta ला WhatsApp करा.' : 'सध्या मोफत सेवेची जागा भरली आहे. Boffin Meta ला WhatsApp करा, जागा झाली की कळवू.')) location.href = 'https://wa.me/919175233969?text=' + encodeURIComponent('नमस्कार, आम्हाला Boffin Maps मध्ये जास्त एजंट जोडायचे आहेत. संस्था: ' + (me ? me.s + ', ' + me.n : $('name').value)); return; }
+    alert(e && e.message === 'soon' ? 'ही सेवा अजून सुरू व्हायची आहे. थोड्या वेळाने पुन्हा पाहा.' : 'इंटरनेट पाहा आणि पुन्हा दाबा.'); }
   $('send').onclick = function () {
     var n = $('who').value.replace(/\s+/g, ' ').trim(), m = number($('wmob').value), b = $('send'); if (!n) { $('who').focus(); return; } if (!m) { alert('१० अंकी मोबाइल नंबर बरोबर लिहा.'); $('wmob').focus(); return; }
     var ids = Object.keys(me.o); if (ids.some(function (i) { return me.o[i].m === m; })) { alert('हा नंबर आधीच यादीत आहे.'); return; } if (ids.length >= 40) { alert('एका संस्थेत ४० एजंट जोडता येतात.'); return; }
