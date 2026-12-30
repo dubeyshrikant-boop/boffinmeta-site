@@ -16,7 +16,7 @@
   function show() {
     return ask({ do: 'list' }).then(function (j) {
       var on = j.units.filter(function (u) { return u.till >= j.today; }), wait = j.units.filter(function (u) { return u.amt; }), d = $('dk'); d.textContent = '';
-      $('st').textContent = dv(on.length) + ' युनिट चालू · जागा ' + dv(j.room);
+      $('st').textContent = dv(on.length) + ' युनिट चालू · बँकेचा शेवटचा संदेश: ' + (j.heard ? dv(j.heard) : 'अजून नाही');
       d.appendChild(card('पैशांची वाट', wait.map(function (u) {
         return row(u.soc, dv(u.mob) + ' · ₹' + dv(u.amt) + (u.ref ? ' · UTR ' + u.ref : ''), '', [act('✔ पैसे आले, चालू करा', function () { var r = u.ref || prompt('UPI क्रमांक (UTR), माहीत असेल तर:', '') || ''; return open(u, u.amt, r); })]);
       }), 'सध्या कोणी नाही.'));
