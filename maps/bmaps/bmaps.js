@@ -8,10 +8,22 @@
   B.el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   B.link = function (href, txt) { var a = B.el('a', '', txt); a.href = href; return a; };
   B.plain = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#f3f1ec' } }] };
+  /* India's outer border as in the Survey of India map: the map's own country lines are left out and these are drawn in their place.
+     Without the border file no country border is shown at all, so a wrong one is never seen. */
+  B.seema = function (st, b) {
+    var p = st.layers.find(function (l) { return l.id === 'boundary_2'; }), i = st.layers.indexOf(p);
+    if (!p) return st;
+    st.layers = st.layers.filter(function (l) { return l.id !== 'boundary_2' && l.id !== 'boundary_disputed'; });
+    if (!b) return st;
+    st.sources.bharat = { type: 'geojson', data: b, tolerance: .2, attribution: 'भारताची सीमा: Survey of India (DataMeet)' };
+    st.layers.splice(i, 0, { id: 'bharat_seema', type: 'line', source: 'bharat', paint: p.paint, layout: p.layout });
+    return st;
+  };
   B.style = function () {
     var c = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (c) c.abort(); }, 9000);
-    return fetch(B.cfg.style, c ? { signal: c.signal } : {}).then(function (r) { if (!r.ok) throw 0; return r.text(); })
-      .then(function (s) { clearTimeout(t); return JSON.parse(s.split('@@').join(B.cfg.base)); })
+    var o = c ? { signal: c.signal } : {}, seema = fetch(B.cfg.style.replace(/style\.json.*$/, 'bharat_seema.json'), o).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    return fetch(B.cfg.style, o).then(function (r) { if (!r.ok) throw 0; return r.text(); })
+      .then(function (s) { return seema.then(function (b) { clearTimeout(t); return B.seema(JSON.parse(s.split('@@').join(B.cfg.base)), b); }); })
       .catch(function () { clearTimeout(t); return B.plain; });
   };
   B.fit = function (map, pts, pad) {
@@ -32,7 +44,7 @@
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
         el.querySelectorAll('.maplibregl-ctrl button').forEach(function (b) { b.classList.add('sm'); });      /* not one of the program's big 3D buttons */
         map.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), 'bottom-left');
-        var lg = B.el('div', 'bmaps-logo'), im = B.el('img'); im.src = B.cfg.logo || '/static/bmaps/logo.svg'; im.alt = ''; lg.appendChild(im); lg.appendChild(document.createTextNode('Boffin Maps')); el.appendChild(lg);
+        var lg = B.el('div', 'bmaps-logo'), im = B.el('img'); im.src = B.cfg.logo || '/static/bmaps/logo.svg'; im.alt = ''; lg.appendChild(im); var by = B.el('span', '', 'Boffin Maps'); by.appendChild(B.el('small', '', 'This map is created by Boffin Meta')); lg.appendChild(by); el.appendChild(lg);
         var bad = 0, told = false;
         map.on('error', function () {
           if (++bad > 3 && !told) { told = true; var m = B.el('div', 'bhu-msg', 'नकाशाचा हा भाग मिळाला नाही (इंटरनेट पाहा) — ठिकाणे बरोबर आहेत.'); m.style.background = '#6b4700'; el.appendChild(m); setTimeout(function () { m.remove(); }, 7000); }
