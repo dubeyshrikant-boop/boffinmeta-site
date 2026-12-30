@@ -42,7 +42,7 @@
     function officer(id) { return O[id] || (O[id] = { id: id, n: '…', t: 0, st: 0, c: PAL[Object.keys(O).length % PAL.length] }); }
     function key(x) { if (x.kb !== x.box) { x.kb = x.box; x.k = unbox(K.jwk, x.box).then(function (k) { return mac(k, 'e'); }).then(aes); } return x.k; }
     function live(x) { return x.st === 1 && x.p && Date.now() + off - x.t < 5 * 60000; }
-    function state(x) { if (!x.box) return ['off', 'ॲप अजून जोडलेले नाही']; if (x.box === 'x') return ['off', 'अधिकाऱ्याने जोडणी काढली']; if (!x.t || !x.p && !x.st) return ['off', x.t ? 'ड्युटी संपली' + (x.t ? ' · ' + ago(Date.now() + off - x.t) : '') : '✔ जोडले — ड्युटी सुरू केलेली नाही']; if (!x.st) return ['off', 'ड्युटी संपली · ' + ago(Date.now() + off - x.t)]; var d = Date.now() + off - x.t; return [d < 5 * 60000 ? 'on' : 'late', (d < 5 * 60000 ? '' : 'संपर्क नाही — ') + ago(d)]; }
+    function state(x) { if (!x.box) return ['off', '⏳ परवानगीची वाट']; if (x.box === 'x') return ['off', 'त्यांनी जोडणी काढली']; if (!x.t || !x.p && !x.st) return ['off', x.t ? 'ड्युटी संपली' + (x.t ? ' · ' + ago(Date.now() + off - x.t) : '') : '✔ जोडले — ड्युटी सुरू केलेली नाही']; if (!x.st) return ['off', 'ड्युटी संपली · ' + ago(Date.now() + off - x.t)]; var d = Date.now() + off - x.t; return [d < 5 * 60000 ? 'on' : 'late', (d < 5 * 60000 ? '' : 'संपर्क नाही — ') + ago(d)]; }
     /* minutes at one place: counted on his phone (v.i, seconds), running on while he is on duty; under 5 minutes = not «stopped» */
     function stay(x) { var v = x.v || {}; if (!live(x) || !(v.i >= 0)) return 0; var m = Math.floor((v.i + Math.max(0, Date.now() + off - x.t) / 1000) / 60); return m >= 5 ? m : 0; }
     function marker(x) {
@@ -102,6 +102,7 @@
         var s = state(x), r = B.el('div', 'bml-r ' + s[0] + (sel === x.id ? ' sel' : '')); r.setAttribute('role', 'button'); r.tabIndex = 0; r.onkeydown = function (ev) { if (ev.key === 'Enter' && map) choose(x.id); }; r.style.setProperty('--c', x.c);
         r.appendChild(B.el('i', '', ini(x.n))); var t = B.el('span'); t.appendChild(B.el('b', '', x.n)); t.appendChild(B.el('small', '', s[1])); r.appendChild(t);
         var v = x.v || {}, w = stay(x), e = B.el('em', w >= LONG ? 'long' : ''); if (live(x)) e.textContent = w ? '⏸ ' + B.deva(w) + ' मि. थांबले' : (v.s > 12 ? '🏍 ' + B.deva(Math.round(v.s)) + ' किमी/ता' : v.s > 1.5 ? '🚶 चालत' : '📍 थांबले') + (v.b >= 0 ? '  🔋' + B.deva(v.b) + '%' : ''); r.appendChild(e);
+        if (o.invite && (!x.box || x.box === 'x')) { var q = B.el('button', 'bml-q', '📩 परवानगी मागा'); q.onclick = function (ev) { ev.stopPropagation(); o.invite(x); }; r.appendChild(q); }
         if (/^[6-9]\d{9}$/.test(x.m || '')) { var c = B.link('tel:+91' + x.m, '📞'); c.className = 'bml-c'; c.title = x.n + ' यांना फोन करा — ' + x.m; c.setAttribute('aria-label', c.title); c.onclick = function (ev) { ev.stopPropagation(); }; r.appendChild(c); }
         if (sel === x.id && (x.p || (x.tr || []).length || o.extra)) {
           var d = B.el('div', 'bml-d'); var nr = near(x.p); if (nr) d.appendChild(B.el('p', '', nr));

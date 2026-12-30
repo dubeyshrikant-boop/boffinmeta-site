@@ -10,14 +10,18 @@
   function deva(s) { return String(s).replace(/[0-9]/g, function (c) { return '०१२३४५६७८९'[+c]; }); }
   function sha(t) { return C.digest('SHA-256', enc.encode(t)).then(function (a) { return Array.prototype.map.call(new Uint8Array(a), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
   function number(t) { var n = t.replace(/[०-९]/g, function (c) { return '०१२३४५६७८९'.indexOf(c); }).replace(/\D/g, ''); if (n.length === 12 && n.slice(0, 2) === '91') n = n.slice(2); if (n.length === 11 && n[0] === '0') n = n.slice(1); return /^[6-9]\d{9}$/.test(n) ? n : ''; }
-  function ask(a, x, k) { x.op = 'bm'; x.a = a; return fetch(BMAPI, { method: 'POST', keepalive: !!k, body: JSON.stringify(x) }).then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || 'net'); return j; }); }
+  function ask(a, x, k) { x.op = 'bm'; x.a = a; return fetch(BMAPI, { method: 'POST', keepalive: !!k, body: JSON.stringify(x) }).then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || (j.msg === 'unknown' ? 'soon' : 'net')); return j; }); }
   function err(t) { $('err').hidden = !t; $('err').textContent = t || ''; }
   function store(v) { try { if (v) localStorage.setItem('bm.d', JSON.stringify(v)); else localStorage.removeItem('bm.d'); } catch (e) { /* private window */ } }
   if (!C) { $('ask').hidden = false; err('हा ब्राउझर जुना आहे — Chrome मध्ये उघडा.'); $('find').disabled = true; return; }
-  if (/Android/i.test(navigator.userAgent)) fetch('app.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { if (!a || !a.duty) return; $('appbox').hidden = false; $('app').href = a.duty; }).catch(function () { /* no app yet */ });
+  /* Android: one button after the permission — the app opens with this same connection; not on the phone yet → it is downloaded, then press again */
+  var apk = '';
+  function toApp() { $('appbox').hidden = !(apk && L); if (apk && L) $('app').href = 'intent://c/' + b(enc.encode(JSON.stringify({ room: L.room, id: L.id, k: L.k, s: L.s, m: L.m }))) + '#Intent;scheme=boffinduty;package=com.boffinmeta.duty;S.browser_fallback_url=' + encodeURIComponent(apk) + ';end'; }
+  if (/Android/i.test(navigator.userAgent)) fetch('app.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (a) { if (!a || !a.duty) return; apk = new URL(a.duty, location.href.split('#')[0]).href; toApp(); }).catch(function () { /* no app yet */ });
+  $('app').onclick = function () { if (on) stop(false); };
   /* connected: the big button */
   function ready(v) {
-    L = v; $('soc').textContent = v.s; $('num').textContent = deva(v.m); $('ask').hidden = true; $('main').hidden = false;
+    L = v; $('soc').textContent = v.s; $('num').textContent = deva(v.m); $('ask').hidden = true; $('main').hidden = false; toApp();
     return Promise.all([mac(ub(v.k), 'w').then(function (w) { wtok = b(w); }), mac(ub(v.k), 'e').then(function (e) { return C.importKey('raw', e, 'AES-GCM', false, ['encrypt']); }).then(function (k) { key = k; })]);
   }
   /* his own key goes to the society in a box only the society can open */
@@ -38,17 +42,18 @@
       return ask('find', { h: h }).then(function (j) {
         if (!j.list.length) { err('हा नंबर अजून कोणत्याही संस्थेने जोडलेला नाही. संस्थेला सांगा: «माझा नंबर ' + deva(m) + ' जोडा», मग पुन्हा «पुढे» दाबा.'); return; }
         j.list.forEach(function (i) {
-          var d = document.createElement('div'), t = document.createElement('p'), y = document.createElement('button'); d.className = 'inv'; t.textContent = i.soc + ' (' + deva(i.mob) + ') आपल्या ड्युटीच्या वेळी आपले ठिकाण पाहू इच्छिते.'; y.className = 'big'; y.textContent = '✔ मान्य, जोडा';
+          var d = document.createElement('div'), t = document.createElement('p'), y = document.createElement('button'); d.className = 'inv'; t.textContent = i.soc + ' (' + deva(i.mob) + ') आपल्या ड्युटीच्या वेळी आपले ठिकाण पाहू इच्छिते. ड्युटी संपली की ठिकाण दिसणार नाही.'; y.className = 'big'; y.textContent = '✔ परवानगी द्या';
           y.onclick = function () { y.disabled = true; join(m, h, i).catch(function (e) { y.disabled = false; err(e.message === 'taken' ? 'हा नंबर दुसऱ्या फोनवर जोडलेला आहे. संस्थेला «फोन बदलला» दाबायला सांगा.' : 'इंटरनेट पाहा आणि पुन्हा दाबा.'); }); };
           d.appendChild(t); d.appendChild(y); $('list').appendChild(d);
         });
       });
-    }).catch(function (e) { err(e.message === 'slow' ? 'खूप वेळा प्रयत्न झाले — थोड्या वेळाने पुन्हा दाबा.' : 'इंटरनेट पाहा आणि पुन्हा दाबा.'); }).then(function () { B.disabled = false; });
+    }).catch(function (e) { err(e.message === 'soon' ? 'ही सेवा अजून सुरू व्हायची आहे. थोड्या वेळाने पुन्हा पाहा.' : e.message === 'slow' ? 'खूप वेळा प्रयत्न झाले — थोड्या वेळाने पुन्हा दाबा.' : 'इंटरनेट पाहा आणि पुन्हा दाबा.'); }).then(function () { B.disabled = false; });
   }
   $('find').onclick = find; $('mob').onkeydown = function (e) { if (e.key === 'Enter') find(); };
   $('leave').onclick = function () { if (!confirm('या संस्थेशी जोडणी काढायची?')) return; if (on) stop(false); ask('leave', { h: L.h, room: L.room, w: wtok }).catch(function () { /* the society sees «संपर्क नाही» */ }).then(function () { store(null); location.reload(); }); };
   var sv = null; try { sv = JSON.parse(localStorage.getItem('bm.d') || 'null'); } catch (e) { /* new */ }
-  if (sv && sv.k) ready(sv); else $('ask').hidden = false;
+  var inv = number(location.hash.slice(1)); if (location.hash) history.replaceState(null, '', location.pathname);      /* the number from the society's message */
+  if (sv && sv.k) ready(sv); else { $('ask').hidden = false; if (inv) { $('mob').value = inv; find(); } }
   function send(x, s) {
     var iv = crypto.getRandomValues(new Uint8Array(12));
     return C.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify(x))).then(function (c) {

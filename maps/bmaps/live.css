@@ -18,3 +18,5 @@ div.bml-r{box-sizing:border-box;--c:#1c7ed6;display:flex;flex-wrap:wrap;align-it
 .bml-n{width:26px;height:26px;border-radius:9px;color:#fff;border:2px solid #fff;display:grid;place-items:center;font:800 13px/1 "Mukta",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35)}.bml-t{padding:5px 0;border-top:1px solid #eee;font-weight:600;cursor:pointer}
 .bml span.long{background:#c92a2a;animation:bmlw 1.4s ease-in-out infinite}.bml-r em.long{color:#fff;background:#c92a2a;border-radius:999px;padding:2px 10px;font-weight:700}@keyframes bmlw{50%{filter:brightness(1.35)}}
 .bml-r a.bml-c{flex:none;width:42px;height:42px;border-radius:50%;background:#e3f6ec;border:2px solid #12865a;box-sizing:border-box;display:grid;place-items:center;font-size:19px;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.bml-q{border:0;border-radius:12px;background:#ffc43a;color:#14245c;font-family:inherit;font-weight:700;font-size:14.5px;padding:9px 11px;cursor:pointer}
+.bml-r.off:has(.bml-q){filter:none;opacity:1}
