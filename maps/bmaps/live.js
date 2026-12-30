@@ -35,10 +35,10 @@
       m.addSource('tr', { type: 'geojson', lineMetrics: true, data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({ id: 'trw', type: 'line', source: 'tr', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10, 'line-opacity': .85 } });
       m.addLayer({ id: 'trc', type: 'line', source: 'tr', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 6 } });
-      m.on('dragstart', function () { follow = false; });
+      m.on('dragstart', function () { follow = false; hand = true; }); m.on('zoomstart', function (e) { if (e.originalEvent) hand = true; }); m.on('resize', function () { if (!sel && !hand) fit(); });
       return m;
     });
-    var follow = false;
+    var follow = false, hand = false;                      /* hand = the user moved the map himself */
     function officer(id) { return O[id] || (O[id] = { id: id, n: '…', t: 0, st: 0, c: PAL[Object.keys(O).length % PAL.length] }); }
     function key(x) { if (x.kb !== x.box) { x.kb = x.box; x.k = unbox(K.jwk, x.box).then(function (k) { return mac(k, 'e'); }).then(aes); } return x.k; }
     function live(x) { return x.st === 1 && x.p && Date.now() + off - x.t < 5 * 60000; }
@@ -96,7 +96,7 @@
     }
     function draw() {
       if (!side) return; side.textContent = '';
-      var L = Object.keys(O).map(function (i) { return O[i]; }).sort(function (a, c) { return (live(c) - live(a)) || (c.st - a.st) || a.n.localeCompare(c.n, 'mr'); });
+      var L = Object.keys(O).map(function (i) { return O[i]; }).sort(function (a, c) { return ((stay(c) >= LONG) - (stay(a) >= LONG)) || (live(c) - live(a)) || (c.st - a.st) || a.n.localeCompare(c.n, 'mr'); });
       var h = B.el('div', 'bml-h', B.deva(L.filter(live).length) + ' जण आत्ता ड्युटीवर'); h.appendChild(B.el('small', '', ' · एकूण ' + B.deva(L.length))); side.appendChild(h);
       L.forEach(function (x) {
         var s = state(x), r = B.el('div', 'bml-r ' + s[0] + (sel === x.id ? ' sel' : '')); r.setAttribute('role', 'button'); r.tabIndex = 0; r.onkeydown = function (ev) { if (ev.key === 'Enter' && map) choose(x.id); }; r.style.setProperty('--c', x.c);
@@ -143,6 +143,6 @@
     }
     ask(); draw(); setInterval(function () { draw(); Object.keys(O).forEach(function (i) { if (O[i].mk) marker(O[i]); }); }, 15000);
     document.addEventListener('visibilitychange', function () { if (sel && O[sel] && !document.hidden) O[sel].tr = null; ask(); });
-    return { fit: function () { sel = null; follow = false; trail(null); fit(); draw(); }, map: mapP, officers: O, choose: choose, ask: ask };
+    return { fit: function () { sel = null; follow = hand = false; trail(null); fit(); draw(); }, map: mapP, officers: O, choose: choose, ask: ask };
   };
 })();
