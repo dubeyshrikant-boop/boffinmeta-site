@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var B = window.BMAPS, C = crypto.subtle, enc = new TextEncoder(), dec = new TextDecoder();
-  var PAL = ['#e6194b', '#0082c8', '#f58231', '#3cb44b', '#911eb4', '#e6ac00', '#00a8a8', '#f032e6', '#5b5bd6', '#8a5a00', '#d62f7f', '#2b8a3e'];
+  var LONG = 20, PAL = ['#e6194b', '#0082c8', '#f58231', '#3cb44b', '#911eb4', '#e6ac00', '#00a8a8', '#f032e6', '#5b5bd6', '#8a5a00', '#d62f7f', '#2b8a3e'];
   function ub(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var t = atob(s + '==='.slice((s.length + 3) % 4)); var a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
   function b(a) { return btoa(String.fromCharCode.apply(null, new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function mac(k, t) { return C.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']).then(function (h) { return C.sign('HMAC', h, enc.encode(t)); }); }
@@ -43,13 +43,15 @@
     function key(x) { if (x.kb !== x.box) { x.kb = x.box; x.k = unbox(K.jwk, x.box).then(function (k) { return mac(k, 'e'); }).then(aes); } return x.k; }
     function live(x) { return x.st === 1 && x.p && Date.now() + off - x.t < 5 * 60000; }
     function state(x) { if (!x.box) return ['off', 'ॲप अजून जोडलेले नाही']; if (x.box === 'x') return ['off', 'अधिकाऱ्याने जोडणी काढली']; if (!x.t || !x.p && !x.st) return ['off', x.t ? 'ड्युटी संपली' + (x.t ? ' · ' + ago(Date.now() + off - x.t) : '') : '✔ जोडले — ड्युटी सुरू केलेली नाही']; if (!x.st) return ['off', 'ड्युटी संपली · ' + ago(Date.now() + off - x.t)]; var d = Date.now() + off - x.t; return [d < 5 * 60000 ? 'on' : 'late', (d < 5 * 60000 ? '' : 'संपर्क नाही — ') + ago(d)]; }
+    /* minutes at one place: counted on his phone (v.i, seconds), running on while he is on duty; under 5 minutes = not «stopped» */
+    function stay(x) { var v = x.v || {}; if (!live(x) || !(v.i >= 0)) return 0; var m = Math.floor((v.i + Math.max(0, Date.now() + off - x.t) / 1000) / 60); return m >= 5 ? m : 0; }
     function marker(x) {
       if (!x.mk) {
         var e = B.el('div', 'bml'); e.style.setProperty('--c', x.c); e.appendChild(B.el('i')); x.face = B.el('b', '', ini(x.n)); e.appendChild(x.face); x.tag = B.el('span', '', x.n); e.appendChild(x.tag);
         e.onclick = function (ev) { ev.stopPropagation(); choose(x.id); };
         x.at = x.p.slice(); x.mk = B.mark(map, e, x.p[0], x.p[1]);
       }
-      x.face.textContent = ini(x.n); x.tag.textContent = x.n.split(/\s+/)[0]; x.mk.getElement().className = x.mk.getElement().className.replace(/ (on|off|late|sel)\b/g, '') + ' ' + state(x)[0] + (sel === x.id ? ' sel' : '');
+      x.face.textContent = ini(x.n); var w = stay(x); x.tag.textContent = x.n.split(/\s+/)[0] + (w ? ' · ⏸ ' + B.deva(w) + ' मि.' : ''); x.mk.getElement().className = x.mk.getElement().className.replace(/ (on|off|late|sel)\b/g, '') + ' ' + state(x)[0] + (sel === x.id ? ' sel' : ''); x.tag.className = w >= LONG ? 'long' : '';
     }
     function glide(x) {                                   /* the mark slides to the new place, it does not jump */
       if (!map) return; marker(x);
@@ -99,7 +101,8 @@
       L.forEach(function (x) {
         var s = state(x), r = B.el('div', 'bml-r ' + s[0] + (sel === x.id ? ' sel' : '')); r.setAttribute('role', 'button'); r.tabIndex = 0; r.onkeydown = function (ev) { if (ev.key === 'Enter' && map) choose(x.id); }; r.style.setProperty('--c', x.c);
         r.appendChild(B.el('i', '', ini(x.n))); var t = B.el('span'); t.appendChild(B.el('b', '', x.n)); t.appendChild(B.el('small', '', s[1])); r.appendChild(t);
-        var v = x.v || {}, e = B.el('em'); if (live(x)) e.textContent = (v.s > 12 ? '🏍 ' + B.deva(Math.round(v.s)) + ' किमी/ता' : v.s > 1.5 ? '🚶 चालत' : '📍 थांबले') + (v.b >= 0 ? '  🔋' + B.deva(v.b) + '%' : ''); r.appendChild(e);
+        var v = x.v || {}, w = stay(x), e = B.el('em', w >= LONG ? 'long' : ''); if (live(x)) e.textContent = w ? '⏸ ' + B.deva(w) + ' मि. थांबले' : (v.s > 12 ? '🏍 ' + B.deva(Math.round(v.s)) + ' किमी/ता' : v.s > 1.5 ? '🚶 चालत' : '📍 थांबले') + (v.b >= 0 ? '  🔋' + B.deva(v.b) + '%' : ''); r.appendChild(e);
+        if (/^[6-9]\d{9}$/.test(x.m || '')) { var c = B.link('tel:+91' + x.m, '📞'); c.className = 'bml-c'; c.title = x.n + ' यांना फोन करा — ' + x.m; c.setAttribute('aria-label', c.title); c.onclick = function (ev) { ev.stopPropagation(); }; r.appendChild(c); }
         if (sel === x.id && (x.p || (x.tr || []).length || o.extra)) {
           var d = B.el('div', 'bml-d'); var nr = near(x.p); if (nr) d.appendChild(B.el('p', '', nr));
           var km = 0, tr = x.tr || []; for (var i = 1; i < tr.length; i++) km += dist(tr[i - 1], tr[i]);
@@ -114,7 +117,7 @@
     function fit() { var p = Object.keys(O).map(function (i) { return O[i]; }).filter(function (x) { return x.p && x.st; }).map(function (x) { return x.p; }); if (!p.length) p = Object.keys(O).map(function (i) { return O[i].p; }).filter(Boolean); if (p.length) B.fit(map, p, 80); return p.length; }
     function list(R) {
       Object.keys(O).forEach(function (i) { if (!R.o[i]) { if (O[i].mk) O[i].mk.remove(); if (sel === i) { sel = null; trail(null); } delete O[i]; } });
-      Object.keys(R.o).forEach(function (i) { officer(i).n = R.o[i].n; });
+      Object.keys(R.o).forEach(function (i) { var x = officer(i); x.n = R.o[i].n; x.m = R.o[i].m; });
       K.jwk = R.k; if (o.onroster) o.onroster(R);
       if (R.c && !o._off) { o._off = 1; mapP.then(function () { B.mark(map, B.el('div', 'bhu-o', '🏢'), R.c[1], R.c[0], 'bottom'); if (first) map.jumpTo({ center: [R.c[1], R.c[0]], zoom: 12 }); }); }
     }

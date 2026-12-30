@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, go = $('go'), st = $('st'), L = null, C = window.crypto && crypto.subtle, enc = new TextEncoder();
-  var on = false, watch = null, last = null, sent = 0, at = null, wtok = '', key = null, looked = 0, lock = null, bat = -1, tm = 0, busy = false;
+  var on = false, watch = null, last = null, sent = 0, at = null, wtok = '', key = null, looked = 0, lock = null, home = null, homeT = 0, bat = -1, tm = 0, busy = false;
   function ub(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var t = atob(s + '==='.slice((s.length + 3) % 4)), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
   function b(a) { return btoa(String.fromCharCode.apply(null, new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function mac(k, t) { return C.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']).then(function (h) { return C.sign('HMAC', h, enc.encode(t)); }); }
@@ -57,12 +57,14 @@
     });
   }
   function dist(a, c) { var r = Math.PI / 180, x = Math.sin((c.la - a.la) * r / 2), y = Math.sin((c.lo - a.lo) * r / 2), q = x * x + Math.cos(a.la * r) * Math.cos(c.la * r) * y * y; return 12742000 * Math.asin(Math.min(1, Math.sqrt(q))); }
+  function still() { if (!home || dist(home, last) > Math.max(70, Math.min(last.a || 0, 200))) { home = last; homeT = Date.now(); } return Math.round((Date.now() - homeT) / 1000); }      // seconds at one place
   function tick() {
     if (!on || !last || busy) return;
+    var idle = still();
     var now = Date.now(), moved = at ? dist(at, last) : 1e9, gap = now - sent, need = !at ? 0 : moved > 25 ? (looked ? 8000 : 15000) : (looked ? 30000 : 60000);
     if (gap < need) return;
     busy = true; var p = last, v = p.v >= 0 && p.v !== null ? p.v * 3.6 : at && gap < 180000 ? moved / (gap / 1000) * 3.6 : 0; if (v > 130) v = 0;      // a GPS jump, not a speed
-    send({ p: [+p.la.toFixed(6), +p.lo.toFixed(6)], a: Math.round(p.a), s: Math.round(v * 10) / 10, b: bat }, 1).then(function (r) {
+    send({ p: [+p.la.toFixed(6), +p.lo.toFixed(6)], a: Math.round(p.a), s: Math.round(v * 10) / 10, b: bat, i: idle }, 1).then(function (r) {
       sent = now; at = p; looked = r.watch; busy = false; if (!on) return;
       say('🟢 ड्युटी सुरू आहे — ठिकाण पोहोचले ' + deva(new Date().toLocaleTimeString('en-GB')), 'ok');
     }).catch(function (e) { busy = false; if (e.message === 'link') { stop(false); store(null); say('संस्थेने ही जोडणी बंद केली आहे. पुन्हा जोडण्यासाठी पान नव्याने उघडा.', 'bad'); go.disabled = true; } else if (on) say('⏳ इंटरनेट नाही — आले की आपोआप जाईल.', 'bad'); });
@@ -70,7 +72,7 @@
   function awake() { if (on && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () { /* phone says no */ }); }
   function start() {
     if (!navigator.geolocation) return say('या फोनवर GPS नाही.', 'bad');
-    on = true; at = null; sent = 0; go.className = 'on'; go.innerHTML = '■<br>ड्युटी संपवा'; say('ठिकाण घेत आहे… फोनने विचारल्यास «परवानगी द्या / Allow» दाबा.');
+    on = true; at = null; home = null; sent = 0; go.className = 'on'; go.innerHTML = '■<br>ड्युटी संपवा'; say('ठिकाण घेत आहे… फोनने विचारल्यास «परवानगी द्या / Allow» दाबा.');
     if (navigator.getBattery) navigator.getBattery().then(function (q) { var f = function () { bat = Math.round(q.level * 100); }; f(); q.addEventListener('levelchange', f); }).catch(function () { /* */ });
     watch = navigator.geolocation.watchPosition(function (p) { last = { la: p.coords.latitude, lo: p.coords.longitude, a: p.coords.accuracy, v: p.coords.speed }; tick(); }, function (e) {
       if (e.code === 1) { stop(false); say('परवानगी मिळाली नाही. फोनच्या Settings → Location सुरू करा आणि या पानाला परवानगी द्या.', 'bad'); } else say('GPS मिळत नाही — फोनचे Location सुरू आहे का पाहा.', 'bad');
