@@ -1,1 +1,1 @@
-var BMAPI = "https://script.google.com/macros/s/AKfycbwPXvCSZpcloVgYNGv3tuvYs_tb4paDSmcu7UzdwSS_y2VGwvuNBbBUFw80LC2UOjJZ/exec";
+var BMAPI = "https://script.google.com/macros/s/AKfycbxpMNrPxjG6vosrTbLXCGu3RRVPZQRcBr1tzeDblrZlLkpMdM6AmqX_7aYNTHVVx4y7bg/exec";
