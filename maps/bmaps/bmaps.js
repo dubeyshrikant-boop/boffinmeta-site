@@ -40,7 +40,7 @@
         try {
           map = new maplibregl.Map({ container: el, style: st, center: o.center || [77.5, 19.4], zoom: o.zoom || 6, maxZoom: 19, attributionControl: { compact: true },
             locale: { 'NavigationControl.ZoomIn': 'जवळ', 'NavigationControl.ZoomOut': 'लांब', 'NavigationControl.ResetBearing': 'उत्तर वर' } });
-        } catch (e) { el.innerHTML = '<p style="padding:14px">या संगणकावर नकाशा उघडला नाही — खालील यादी वापरा.</p>'; no(e); return; }
+        } catch (e) { el.innerHTML = '<p style="padding:14px">नकाशा उघडला नाही. खालील यादी वापरा.</p>'; no(e); return; }
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
         el.querySelectorAll('.maplibregl-ctrl button').forEach(function (b) { b.classList.add('sm'); });      /* not one of the program's big 3D buttons */
         map.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), 'bottom-left');
