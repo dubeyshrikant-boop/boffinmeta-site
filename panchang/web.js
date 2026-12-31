@@ -1,0 +1,12 @@
+/* सहकार पंचांग in the browser: how to keep it on the phone, and work without internet */
+(()=>{const ua=navigator.userAgent,app=navigator.standalone||matchMedia('(display-mode: standalone)').matches,droid=/Android/i.test(ua),ios=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1;
+const D=window.L10&&L10.D;if(D)Object.assign(D,{'हे पंचांग फोनच्या स्क्रीनवर ठेवा':['यह पंचांग फ़ोन की स्क्रीन पर रखें','Keep this calendar on your phone screen'],'Share दाबा, मग Add to Home Screen निवडा':['Share दबाएँ, फिर Add to Home Screen चुनें','Press Share, then choose Add to Home Screen'],
+'Share दिसत नसेल तर आधी तीन टिंब दाबा':['Share न दिखे तो पहले तीन बिंदु दबाएँ','If you do not see Share, press the three dots first'],'Android साठी ॲप आहे':['Android के लिए ऐप है','There is an app for Android'],'रोज सकाळी ७ वाजता सूचनाही मिळते':['रोज़ सुबह 7 बजे सूचना भी मिलती है','It also gives a notice every morning at 7'],
+'ॲप मोफत घ्या':['ऐप मुफ़्त लें','Get the app free'],'बंद करा':['बंद करें','Close']});
+let shut=0;try{shut=+localStorage.sp27web||0}catch(e){}
+if(!app&&(droid||ios)&&Date.now()-shut>6048e5){const b=document.createElement('div');b.id='wb';
+b.innerHTML='<style>#wb{background:#FFF4D2;color:#4A0A2A;padding:14px 16px;display:flex;gap:12px;align-items:center;font:500 17px/1.4 Mukta,sans-serif;max-width:620px;margin:auto;box-sizing:border-box}#wb b{display:block;font:700 19px/1.35 Laila,serif}#wb small{display:block;font-size:15px}#wb img{width:52px;height:52px;border-radius:12px}#wb div{flex:1}#wb a{display:inline-block;margin-top:8px;background:#0F8146;color:#fff;padding:9px 16px;border-radius:12px;font-weight:700;text-decoration:none}#wb button{width:44px;height:44px;border:0;background:none;font-size:22px;color:inherit}</style><img src="icon-180.png" alt="">'+
+(droid?'<div><b>Android साठी ॲप आहे</b><span>रोज सकाळी ७ वाजता सूचनाही मिळते</span><br><a href="https://play.google.com/store/apps/details?id=com.boffinmeta.sahkarpanchang">ॲप मोफत घ्या</a></div>'
+:'<div><b>हे पंचांग फोनच्या स्क्रीनवर ठेवा</b><span>Share दाबा, मग Add to Home Screen निवडा</span><small>Share दिसत नसेल तर आधी तीन टिंब दाबा</small></div>')+'<button type="button" aria-label="बंद करा">✕</button>';
+document.body.prepend(b);b.querySelector('button').onclick=()=>{b.remove();try{localStorage.sp27web=Date.now()}catch(e){}}}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
