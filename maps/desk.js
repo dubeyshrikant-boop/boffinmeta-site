@@ -18,7 +18,7 @@
       var on = j.units.filter(function (u) { return u.till >= j.today; }), wait = j.units.filter(function (u) { return u.amt; }), d = $('dk'); d.textContent = '';
       $('st').textContent = dv(on.length) + ' युनिट चालू · बँकेचा शेवटचा संदेश: ' + (j.heard ? dv(j.heard) : 'अजून नाही') + (j.ping ? ' · फोन जोडला: ' + dv(j.ping.split(' · ')[0]) : '');
       d.appendChild(card('पैशांची वाट', wait.map(function (u) {
-        return row(u.soc, dv(u.mob) + ' · ₹' + dv(u.amt) + (u.ref ? ' · UTR ' + u.ref : ''), '', [act('✔ पैसे आले, चालू करा', function () { var r = u.ref || prompt('UPI क्रमांक (UTR), माहीत असेल तर:', '') || ''; return open(u, u.amt, r); })]);
+        return row(u.soc, dv(u.mob) + ' · ₹' + dv(u.amt) + (u.ref ? ' · UTR ' + u.ref : '') + (u.tr ? ' · ' + day(u.tr) + ' पर्यंत सुरू' : ''), '', [act('✔ पैसे आले, चालू करा', function () { var r = u.ref || prompt('UPI क्रमांक (UTR), माहीत असेल तर:', '') || ''; return open(u, u.amt, r); })]);
       }), 'सध्या कोणी नाही.'));
       if (j.cash.length) d.appendChild(card('आलेले पैसे, मालक सापडला नाही', j.cash.map(function (c) {
         var s = el('select'); s.appendChild(el('option', '', 'कोणाचे?')); j.units.forEach(function (u, i) { var o = el('option', '', u.soc + ' · ' + u.mob); o.value = i; if (u.paid === c.amt || u.amt === c.amt || c.phone && c.phone === u.mob) o.selected = true; s.appendChild(o); });      /* a guess only: Boffin presses */

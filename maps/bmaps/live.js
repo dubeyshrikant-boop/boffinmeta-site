@@ -162,24 +162,33 @@
     function qr(box, j, w) {
       var u = 'upi://pay?pa=' + j.upi + '&pn=' + encodeURIComponent('Boffin Meta LLP') + '&am=' + j.amt + '&cu=INR&tn=' + encodeURIComponent('Boffin Maps ' + K.room.slice(0, 6)), n = B.deva(Number(j.amt).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
       box.textContent = ''; box.parentNode.classList.add('bml-q');
-      if (w) box.appendChild(B.el('p', 'bml-ok', (w === 2 ? '✔ तुमचा UPI क्रमांक मिळाला आहे. Boffin Meta बँकेत पाहून सेवा सुरू करेल. ' : 'पैसे भरले असतील तर ५ मिनिटांत सेवा आपोआप सुरू होईल. ') + 'पुन्हा पैसे भरू नका.'));
-      box.appendChild(B.el('strong', 'bml-pa', '₹' + n)); box.appendChild(B.el('p', '', 'अगदी हीच रक्कम भरा, एक पैसाही कमी-जास्त नको. त्यावरून तुमचे पैसे ओळखले जातात.'));
+      if (w) box.appendChild(B.el('p', 'bml-ok', (w === 2 ? '✔ तुमचा UTR क्रमांक मिळाला आहे. पैशांची खात्री झाली की सेवा सुरू होईल. ' : 'पैसे भरले असतील तर खाली UTR क्रमांक लिहा. ') + 'पुन्हा पैसे भरू नका.'));
+      box.appendChild(B.el('h3', 'bml-step', '१. पैसे भरा'));
+      box.appendChild(B.el('strong', 'bml-pa', '₹' + n)); box.appendChild(B.el('p', '', 'अगदी हीच रक्कम भरा. त्यावरून तुमचे पैसे ओळखले जातात.'));
+      var IP = /iPhone|iPad/i.test(navigator.userAgent), W = IP ? [['GPay ने भरा', 'gpay://upi/pay', '#1a73e8'], ['PhonePe ने भरा', 'phonepe://pay', '#5f259f'], ['Paytm ने भरा', 'paytmmp://pay', '#0b7a9e']] : /Android/i.test(navigator.userAgent) ? [['GPay / PhonePe ने भरा', 'upi://pay', '#0b6b49']] : [];
+      W.forEach(function (z) { var a = B.el('a', 'bml-p2', z[0]); a.href = u.replace('upi://pay', z[1]); a.style.background = z[2]; box.appendChild(a); });
       if (window.upiCard) { var d = B.el('div', 'bml-qr'); d.innerHTML = upiCard(u, j.upi); box.appendChild(d); }
-      if (/Android|iPhone/i.test(navigator.userAgent)) { var a = B.el('a', 'bml-p2', 'UPI ॲप उघडा'); a.href = u; box.appendChild(a); }
-      var bm = B.el('p', '', 'पैसे मिळाले की सेवा आपोआप सुरू होते. हे पान बंद केले तरी चालते. बिल येईल: ' + j.mail + ' '), ch = B.el('a', '', '✎ बदला'); ch.href = '#'; ch.onclick = function (v) { v.preventDefault(); pay(box); }; bm.appendChild(ch); box.appendChild(bm);
-      var t = B.el('details'), s = B.el('summary', '', 'पैसे भरले, पण सुरू झाले नाही?'), f = B.el('form'), i = B.el('input'), g = B.el('button', '', 'पाठवा'), e = B.el('p', 'bml-pe'); i.inputMode = 'numeric'; i.maxLength = 16; i.placeholder = 'UPI व्यवहार क्रमांक (१२ अंकी)';
-      f.appendChild(i); f.appendChild(g); f.appendChild(e); t.appendChild(s); t.appendChild(B.el('p', '', 'UPI ॲपमध्ये या भरण्याचा १२ अंकी क्रमांक (UTR / UPI Ref No) असतो. तो येथे लिहा.')); t.appendChild(f); t.appendChild(help('पैसे भरले, सेवा सुरू झाली नाही. ₹' + j.amt)); box.appendChild(t);
       box.appendChild(B.el('small', '', 'UPI ॲपने नकार दिला तर या QR चा स्क्रीनशॉट घ्या आणि UPI ॲपमध्ये Scan → Gallery मधून तो निवडा.'));
+      box.appendChild(B.el('h3', 'bml-step', '२. UTR क्रमांक लिहा'));
+      var f = B.el('form'), i = B.el('input'), g = B.el('button', '', 'सेवा सुरू करा'), e = B.el('p', 'bml-pe'); i.inputMode = 'numeric'; i.maxLength = 16; i.placeholder = 'UTR क्रमांक (१२ अंकी)'; i.setAttribute('aria-label', 'UTR क्रमांक, १२ अंकी'); i.autocomplete = 'off';
+      box.appendChild(B.el('p', '', 'पैसे भरल्यावर UPI ॲपमध्ये UTR किंवा UPI Ref क्रमांक दिसतो. तो लिहिला की नकाशा लगेच उघडतो.'));
+      f.appendChild(i); f.appendChild(g); f.appendChild(e); box.appendChild(f);
+      var bm = B.el('p', '', 'पैशांची खात्री झाली की बिल येईल: ' + j.mail + ' '), ch = B.el('a', '', '✎ बदला'); ch.href = '#'; ch.onclick = function (v) { v.preventDefault(); pay(box); }; bm.appendChild(ch); box.appendChild(bm);
       f.onsubmit = function (v) {
-        v.preventDefault(); g.disabled = true; var r = i.value.replace(/[०-९]/g, function (c) { return '०१२३४५६७८९'.indexOf(c); });
-        B.ask(o.api, { a: 'utr', room: K.room, read: K.read, ref: r }).then(function (j) { if (j.open) return ask(); e.className = j.ok ? 'bml-pe bml-ok' : 'bml-pe'; e.textContent = j.ok ? '✔ क्रमांक मिळाला. Boffin Meta बँकेत पाहून सेवा सुरू करेल. पुन्हा पैसे भरू नका.' : j.error === 'ref' ? 'UPI ॲपमधला १२ अंकी क्रमांक (UTR) लिहा.' : 'थोड्या वेळाने पुन्हा दाबा.'; })
-          .catch(function () { e.textContent = 'इंटरनेट पाहा आणि पुन्हा दाबा.'; }).then(function () { g.disabled = false; });
+        v.preventDefault(); var r = i.value.replace(/[०-९]/g, function (c) { return '०१२३४५६७८९'.indexOf(c); }).replace(/\D/g, ''); e.className = 'bml-pe'; e.textContent = '';
+        if (r.length !== 12) { e.textContent = 'UTR क्रमांक १२ अंकी असतो. तो बरोबर लिहा.'; i.focus(); return; }
+        g.disabled = true; g.textContent = 'सुरू करत आहे…';
+        B.ask(o.api, { a: 'utr', room: K.room, read: K.read, ref: r }).then(function (j) {
+          if (j.open) { if (warn) { warn.remove(); warn = null; } return ask(); }
+          e.className = j.ok ? 'bml-pe bml-ok' : 'bml-pe'; e.textContent = j.ok ? '✔ क्रमांक मिळाला. पैशांची खात्री झाली की सेवा सुरू होईल. पुन्हा पैसे भरू नका.' : { ref: 'UTR क्रमांक १२ अंकी असतो. तो बरोबर लिहा.', used: 'हा UTR क्रमांक आधीच वापरला आहे. खाली WhatsApp वर कळवा.' }[j.error] || 'थोड्या वेळाने पुन्हा दाबा.'; })
+          .catch(function () { e.textContent = 'इंटरनेट पाहा आणि पुन्हा दाबा.'; }).then(function () { g.disabled = false; g.textContent = 'सेवा सुरू करा'; });
       };
     }
     function due(j) {
       note('on'); Object.keys(O).forEach(function (i) { if (O[i].mk) O[i].mk.remove(); }); O = api.officers = {}; sel = null; ver = null; first = true; if (warn) { warn.remove(); warn = null; } if (map) trail(null);
       if (!payEl) {
         payEl = B.el('div', 'bml-pay'); side.style.display = 'none'; side.parentNode.insertBefore(payEl, side); if (o.due) o.due(true, j);
+        if (j.no) payEl.appendChild(B.el('p', 'bml-no', 'तुम्ही लिहिलेल्या UTR चे पैसे खात्यात दिसले नाहीत. क्रमांक पुन्हा पाहा किंवा WhatsApp वर कळवा.'));
         payEl.appendChild(B.el('b', '', j.till ? '३० दिवस पूर्ण झाले (' + day(j.till) + ')' : 'थेट ठिकाण सुरू करा')); payEl.appendChild(B.el('strong', '', rs(j.price)));
         payEl.appendChild(B.el('p', '', B.deva(j.days) + ' दिवस · ' + B.deva(j.max) + ' एजंटपर्यंत · एक संस्था किंवा एक शाखा'));
         var box = B.el('div', 'bml-pm'); payEl.appendChild(box); payEl.appendChild(B.el('small', '', 'कोड किंवा पासवर्ड नाही. भरलेले पैसे परत मिळत नाहीत.')); payEl.appendChild(help('मदत हवी आहे.'));
@@ -189,6 +198,12 @@
       }
     }
     function paid(j) { payEl.remove(); payEl = null; side.style.display = ''; if (o.due) o.due(false, j); note('on'); }
+    /* open on trust: one line until the money is found, then one line that it was */
+    var look = null;
+    function chk(j) {
+      if (j.chk && !look) { look = B.el('div', 'bml-look', 'सेवा सुरू आहे. पैशांची खात्री होत आहे.'); side.parentNode.insertBefore(look, side); }
+      else if (!j.chk && look) { var l = look; look = null; if (!j.ok) return l.remove(); l.className = 'bml-look ok'; l.textContent = '✔ पैसे मिळाले. सेवा ' + day(j.till) + ' पर्यंत. बिल ई-मेलवर येईल.'; setTimeout(function () { l.remove(); }, 60000); }
+    }
     function soon(j) {                                       /* the last three days: pay early, the days are added at the end */
       if (!warn) { warn = B.el('div', 'bml-due'); warn.appendChild(B.el('span')); var g = B.el('button', '', 'आत्ताच भरा'), box = B.el('div', 'bml-pm'); g.onclick = function () { g.remove(); pay(box); }; warn.appendChild(g); warn.appendChild(box); side.parentNode.insertBefore(warn, side); }
       warn.firstChild.textContent = j.left > 0 ? 'सेवा ' + B.deva(j.left) + ' दिवसांत संपेल.' : 'सेवेचा आज शेवटचा दिवस आहे.';
@@ -200,7 +215,7 @@
       return keysP.then(function () { return B.ask(o.api, { a: 'live', room: K.room, read: K.read, v: ver, trail: want }); }).then(function (j) {
         if (me !== turn) return;
         if (j.error === 'key') { stop = true; note('key'); return; }
-        if (j.error === 'due') { fails = 0; till = j.till; return due(j); } if (payEl && j.ok) paid(j); if (j.left <= 3) soon(j); else if (warn) { warn.remove(); warn = null; }
+        if (j.error === 'due') { fails = 0; till = j.till; chk(j); return due(j); } if (payEl && j.ok) paid(j); if (j.ok) chk(j); if (j.left <= 3) soon(j); else if (warn) { warn.remove(); warn = null; }
         if (!j.ok) throw new Error('net');
         fails = 0; till = j.till; off = j.now - Date.now(); note('on');
         return (j.roster ? open(K.roster, j.roster).then(function (R) { list(R); ver = j.v; }) : Promise.resolve()).then(function () { draw();
